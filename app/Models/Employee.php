@@ -100,4 +100,8 @@ class Employee extends Authenticatable
     {
         return $this->hasMany(EmployeeExperience::class)->orderBy('from_date', 'desc');
     }
+    public function salaryStructure()
+    {
+        return $this->hasOne(SalaryStructure::class);
+    }
 }

@@ -10,13 +10,13 @@
                 <p class="text-slate-500 text-sm mt-1">Modify employee information and system access credentials.</p>
             </div>
             <a href="{{ route('admin.employees.index') }}"
-                class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors font-medium flex items-center gap-2 shadow-sm">
+                class="px-3 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors font-medium flex items-center gap-2 shadow-sm">
                 <i class="fa-solid fa-arrow-left"></i> Back to list
             </a>
         </div>
 
         @if ($errors->any())
-            <div class="mb-6 p-4 bg-red-50 text-red-600 border-l-4 border-red-500 rounded-r-lg text-sm shadow-sm">
+            <div class="mb-6 p-3 bg-red-50 text-red-600 border-l-4 border-red-500 rounded-r-lg text-sm shadow-sm">
                 <div class="flex items-center gap-2 font-bold mb-1">
                     <i class="fa-solid fa-circle-exclamation"></i> Please fix the following errors:
                 </div>
@@ -33,26 +33,26 @@
             @method('PUT')
 
             <!-- PERSONAL INFO CARD -->
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
+                    <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i
                                 class="fa-solid fa-address-card"></i></div>
                         <h3 class="font-bold text-slate-800">Personal Information</h3>
                     </div>
-                    <div class="p-6 space-y-5">
-                        <div class="grid grid-cols-2 gap-4">
+                    <div class="p-5 space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Employee ID <span
                                         class="text-xs text-slate-400 font-normal">(Locked)</span></label>
                                 <input type="text" name="emp_id" readonly value="{{ $employee->emp_id }}"
-                                    class="w-full px-4 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-lg cursor-not-allowed text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-lg cursor-not-allowed text-sm">
                             </div>
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Joining Date</label>
                                 <input type="date" name="joining_date"
                                     value="{{ old('joining_date', $employee->joining_date ? $employee->joining_date->format('Y-m-d') : '') }}"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
                             </div>
                         </div>
                         <div>
@@ -60,19 +60,19 @@
                                     class="text-red-500">*</span></label>
                             <input type="text" name="emp_name" required
                                 value="{{ old('emp_name', $employee->emp_name) }}"
-                                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Email Address</label>
                                 <input type="email" name="email" value="{{ old('email', $employee->email) }}"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
                             </div>
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Phone Number</label>
                                 <input type="text" name="phone_number"
                                     value="{{ old('phone_number', $employee->phone_number) }}"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
                             </div>
                         </div>
                     </div>
@@ -80,17 +80,17 @@
 
                 <!-- EMPLOYMENT DETAILS CARD -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                    <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
+                    <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center"><i
                                 class="fa-solid fa-briefcase"></i></div>
                         <h3 class="font-bold text-slate-800">Employment Details</h3>
                     </div>
-                    <div class="p-6 space-y-5">
-                        <div class="grid grid-cols-2 gap-4">
+                    <div class="p-5 space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Department</label>
                                 <select name="department_id"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
                                     <option value="">-- Select Department --</option>
                                     @foreach ($departments as $dept)
                                         <option value="{{ $dept->id }}"
@@ -102,7 +102,7 @@
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Designation</label>
                                 <select name="designation_id"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
                                     <option value="">-- Select Designation --</option>
                                     @foreach ($designations as $desig)
                                         <option value="{{ $desig->id }}"
@@ -112,11 +112,11 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Assigned Shift</label>
                                 <select name="shift_id"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
                                     <option value="">-- Select Shift --</option>
                                     @foreach ($shifts as $shift)
                                         <option value="{{ $shift->id }}"
@@ -128,7 +128,7 @@
                             <div>
                                 <label class="block text-slate-700 text-sm font-semibold mb-2">Account Status</label>
                                 <select name="is_active"
-                                    class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
                                     <option value="1" {{ old('is_active', $employee->is_active) ? 'selected' : '' }}>
                                         Active (Can Login)</option>
                                     <option value="0" {{ old('is_active', $employee->is_active) ? '' : 'selected' }}>
@@ -156,16 +156,16 @@
 
             <!-- 360 CRM & KYC -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mt-6">
-                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center gap-2">
                     <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center"><i
                             class="fa-solid fa-user-shield"></i></div>
                     <h3 class="font-bold text-slate-800">360° CRM: Compensation, KYC & Emergency</h3>
                 </div>
-                <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-5">
+                <div class="p-5 grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Employment Type *</label>
                         <select name="employment_type"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                             @foreach (['Full-Time', 'Probation', 'Intern', 'Contract'] as $type)
                                 <option value="{{ $type }}"
                                     {{ old('employment_type', $employee->employment_type) == $type ? 'selected' : '' }}>
@@ -174,57 +174,57 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-slate-700 text-sm font-semibold mb-2">Annual CTC (₹)</label>
+                        <label class="block text-slate-700 text-sm font-semibold mb-2">Annual CTC (*)</label>
                         <input type="number" step="0.01" name="salary_ctc"
-                            value="{{ old('salary_ctc', $employee->salary_ctc) }}"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            value="{{ old('salary_ctc', $employee->salary_ctc) }}" required
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                     </div>
                     <div>
                         <label class="block text-slate-700 text-sm font-semibold mb-2">PAN Number</label>
                         <input type="text" name="pan_number" value="{{ old('pan_number', $employee->pan_number) }}"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm uppercase">
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm uppercase">
                     </div>
                     <div>
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Aadhaar Number</label>
                         <input type="text" name="aadhaar_number"
                             value="{{ old('aadhaar_number', $employee->aadhaar_number) }}"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                     </div>
 
                     <div class="md:col-span-2">
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Skills (Comma separated)</label>
                         <input type="text" name="skills" value="{{ old('skills', $employee->skills) }}"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                     </div>
                     <div>
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Emergency Contact</label>
                         <input type="text" name="emergency_contact_name"
                             value="{{ old('emergency_contact_name', $employee->emergency_contact_name) }}"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                     </div>
                     <div>
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Emergency Phone</label>
                         <input type="text" name="emergency_contact_phone"
                             value="{{ old('emergency_contact_phone', $employee->emergency_contact_phone) }}"
-                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                     </div>
 
-                    <div class="md:col-span-4 border-t border-slate-100 pt-4 mt-2 grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="md:col-span-4 border-t border-slate-100 pt-4 mt-2 grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-slate-700 text-sm font-semibold mb-2">Bank Name</label>
                             <input type="text" name="bank_name" value="{{ old('bank_name', $employee->bank_name) }}"
-                                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                         </div>
                         <div>
                             <label class="block text-slate-700 text-sm font-semibold mb-2">Account Number</label>
                             <input type="text" name="bank_account_no"
                                 value="{{ old('bank_account_no', $employee->bank_account_no) }}"
-                                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                         </div>
                         <div>
                             <label class="block text-slate-700 text-sm font-semibold mb-2">IFSC Code</label>
                             <input type="text" name="bank_ifsc" value="{{ old('bank_ifsc', $employee->bank_ifsc) }}"
-                                class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm uppercase">
+                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm uppercase">
                         </div>
                     </div>
                 </div>
@@ -232,8 +232,8 @@
 
             <!-- DYNAMIC EDUCATION -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mt-6">
-                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i
                                 class="fa-solid fa-graduation-cap"></i></div>
                         <h3 class="font-bold text-slate-800">Education Details</h3>
@@ -243,16 +243,16 @@
                         <i class="fa-solid fa-plus"></i> Add Education
                     </button>
                 </div>
-                <div class="p-6 space-y-4" id="education-wrapper">
+                <div class="p-5 space-y-3" id="education-wrapper">
                     @php $oldEducations = old('educations', $employee->educations->toArray()); @endphp
                     @foreach ($oldEducations as $index => $edu)
-                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl relative group">
+                        <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl relative group">
                             <input type="hidden" name="educations[{{ $index }}][id]"
                                 value="{{ $edu['id'] ?? '' }}">
                             <button type="button" onclick="this.parentElement.remove()"
                                 class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors"><i
                                     class="fa-solid fa-trash"></i></button>
-                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-2">
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-2">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Level *</label>
                                     <select name="educations[{{ $index }}][level]" required
@@ -310,8 +310,8 @@
 
             <!-- DYNAMIC EXPERIENCE -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mt-6">
-                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
+                <div class="px-4 py-3 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i
                                 class="fa-solid fa-business-time"></i></div>
                         <h3 class="font-bold text-slate-800">Previous Work Experience</h3>
@@ -321,16 +321,16 @@
                         <i class="fa-solid fa-plus"></i> Add Experience
                     </button>
                 </div>
-                <div class="p-6 space-y-4" id="experience-wrapper">
+                <div class="p-5 space-y-3" id="experience-wrapper">
                     @php $oldExperiences = old('experiences', $employee->experiences->toArray()); @endphp
                     @foreach ($oldExperiences as $index => $exp)
-                        <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl relative group">
+                        <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl relative group">
                             <input type="hidden" name="experiences[{{ $index }}][id]"
                                 value="{{ $exp['id'] ?? '' }}">
                             <button type="button" onclick="this.parentElement.remove()"
                                 class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors"><i
                                     class="fa-solid fa-trash"></i></button>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Company Name
                                         *</label>
@@ -365,7 +365,7 @@
                 </div>
             </div>
 
-            <div class="mt-8 flex justify-end gap-3">
+            <div class="mt-8 flex justify-end gap-2">
                 <button type="submit"
                     class="px-8 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold transition-colors shadow-sm flex items-center gap-2">
                     <i class="fa-solid fa-save"></i> Save Changes
@@ -379,11 +379,11 @@
             const wrapper = document.getElementById('education-wrapper');
             const id = Date.now() + Math.floor(Math.random() * 100);
             const html = `
-            <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl relative group">
+            <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl relative group">
                 <button type="button" onclick="this.parentElement.remove()" class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors">
                     <i class="fa-solid fa-trash"></i>
                 </button>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-2">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Level *</label>
                         <select name="educations[${id}][level]" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
@@ -421,11 +421,11 @@
             const wrapper = document.getElementById('experience-wrapper');
             const id = Date.now() + Math.floor(Math.random() * 100);
             const html = `
-            <div class="bg-slate-50 border border-slate-200 p-4 rounded-xl relative group">
+            <div class="bg-slate-50 border border-slate-200 p-3 rounded-xl relative group">
                 <button type="button" onclick="this.parentElement.remove()" class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center hover:bg-rose-500 hover:text-white transition-colors">
                     <i class="fa-solid fa-trash"></i>
                 </button>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Company Name *</label>
                         <input type="text" name="experiences[${id}][company_name]" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">

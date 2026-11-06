@@ -93,6 +93,20 @@
                 <span>Company Files</span>
             </a>
 
+            <a href="{{ route('employee.hr-letters') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-all {{ request()->routeIs('employee.hr-letters') ? 'bg-teal-600 text-white shadow-md shadow-teal-500/20 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
+                <i
+                    class="fa-solid fa-envelope-open-text text-lg w-5 text-center transition-colors {{ request()->routeIs('employee.hr-letters') ? 'text-white' : 'text-slate-400 group-hover:text-teal-600' }}"></i>
+                <span>HR Letters</span>
+            </a>
+
+            <a href="{{ route('employee.travel-expenses') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-all {{ request()->routeIs('employee.travel-expenses') ? 'bg-teal-600 text-white shadow-md shadow-teal-500/20 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
+                <i
+                    class="fa-solid fa-wallet text-lg w-5 text-center transition-colors {{ request()->routeIs('employee.travel-expenses') ? 'text-white' : 'text-slate-400 group-hover:text-teal-600' }}"></i>
+                <span>Travel & Expenses</span>
+            </a>
+
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-6 mb-3 px-3">Account</div>
 
             <a href="{{ route('employee.profile') }}"

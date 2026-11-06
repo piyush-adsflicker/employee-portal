@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
@@ -22,10 +23,12 @@ class CompanyFileController extends Controller
             ->where('visibility_type', 'Restricted')
             ->where(function ($query) use ($employee) {
                 $query->whereHas('departments', function ($q) use ($employee) {
-                    $q->where('department_id', $employee->department_id);
+                    // Added 'departments.' prefix to prevent ambiguity
+                    $q->where('departments.id', $employee->department_id);
                 })
                     ->orWhereHas('designations', function ($q) use ($employee) {
-                        $q->where('designation_id', $employee->designation_id);
+                        // Added 'designations.' prefix to prevent ambiguity
+                        $q->where('designations.id', $employee->designation_id);
                     });
             })
             ->latest()

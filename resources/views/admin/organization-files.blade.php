@@ -16,7 +16,7 @@
         </div>
 
         @if ($errors->any())
-            <div class="p-4 bg-red-50 text-red-600 border-b border-red-100 text-sm">
+            <div class="p-3 bg-red-50 text-red-600 border-b border-red-100 text-sm">
                 <ul class="list-disc pl-5">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -29,17 +29,17 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
-                        <th class="px-6 py-4 font-semibold">Document Details</th>
-                        <th class="px-6 py-4 font-semibold">Category</th>
-                        <th class="px-6 py-4 font-semibold">Visibility Restrictions</th>
-                        <th class="px-6 py-4 font-semibold text-right">Actions</th>
+                        <th class="px-4 py-3 font-semibold">Document Details</th>
+                        <th class="px-4 py-3 font-semibold">Category</th>
+                        <th class="px-4 py-3 font-semibold">Visibility Restrictions</th>
+                        <th class="px-4 py-3 font-semibold text-right">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                     @forelse($files as $file)
                         <tr class="hover:bg-slate-50/50 transition-colors align-top">
-                            <td class="px-6 py-4">
-                                <div class="flex items-start gap-3">
+                            <td class="px-4 py-3">
+                                <div class="flex items-start gap-2">
                                     <div
                                         class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                                         <i class="fa-solid fa-file-pdf text-xl"></i>
@@ -55,11 +55,11 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-4 py-3">
                                 <span
                                     class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded text-xs font-bold">{{ $file->category }}</span>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-4 py-3">
                                 @if ($file->visibility_type === 'Global')
                                     <span
                                         class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold uppercase"><i
@@ -84,7 +84,7 @@
                                     @endif
                                 @endif
                             </td>
-                            <td class="px-6 py-4 text-right space-x-1 whitespace-nowrap">
+                            <td class="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                                 <a href="{{ asset($file->file_path) }}" target="_blank"
                                     class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors inline-flex items-center justify-center"
                                     title="View/Download">
@@ -182,15 +182,15 @@
                     <label class="block text-slate-700 text-sm font-bold mb-3"><i
                             class="fa-solid fa-lock text-indigo-600 mr-1"></i> Access & Visibility Rules</label>
 
-                    <div class="flex flex-col sm:flex-row gap-4 mb-4">
+                    <div class="flex flex-col sm:flex-row gap-3 mb-4">
                         <label
-                            class="flex items-center gap-2 cursor-pointer p-3 border border-slate-200 rounded-lg hover:bg-slate-50 flex-1">
+                            class="flex items-center gap-2 cursor-pointer p-2 border border-slate-200 rounded-lg hover:bg-slate-50 flex-1">
                             <input type="radio" name="visibility_type" id="vis_global" value="Global" checked
                                 onchange="toggleAccessRules()" class="w-4 h-4 text-indigo-600">
                             <span class="text-sm font-bold text-slate-700">Global (All Employees)</span>
                         </label>
                         <label
-                            class="flex items-center gap-2 cursor-pointer p-3 border border-slate-200 rounded-lg hover:bg-slate-50 flex-1">
+                            class="flex items-center gap-2 cursor-pointer p-2 border border-slate-200 rounded-lg hover:bg-slate-50 flex-1">
                             <input type="radio" name="visibility_type" id="vis_restricted" value="Restricted"
                                 onchange="toggleAccessRules()" class="w-4 h-4 text-indigo-600">
                             <span class="text-sm font-bold text-slate-700">Restricted Access</span>
@@ -199,7 +199,7 @@
 
                     <!-- Hidden Combinable Checkboxes -->
                     <div id="restricted-rules" class="hidden space-y-4">
-                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
                             <p class="text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">Visible to
                                 Departments:</p>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-32 overflow-y-auto">
@@ -213,7 +213,7 @@
                             </div>
                         </div>
 
-                        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
                             <p class="text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">Visible to Roles:</p>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 max-h-32 overflow-y-auto">
                                 @foreach ($designations as $desig)
@@ -228,7 +228,7 @@
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <div class="mt-6 flex justify-end gap-2 pt-4 border-t border-slate-100">
                     <button type="button" onclick="closeModal()"
                         class="px-5 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold transition-colors text-sm">Cancel</button>
                     <button type="submit" id="submitBtn"

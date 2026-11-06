@@ -1,150 +1,219 @@
 @extends('layouts.admin')
-
 @section('title', 'Dashboard')
 @section('header_title', 'Today\'s Overview')
 
 @section('content')
-    <!-- Stat Cards Row -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Greeting & Date -->
+    <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <h2 class="text-2xl font-extrabold text-slate-800">
+                Welcome back, <span class="text-indigo-600">{{ explode(' ', $admin->name)[0] }}</span>
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">Here is your daily
+                {{ $admin->role_type === 'Manager' ? 'team' : 'organization' }} summary for
+                {{ \Carbon\Carbon::parse($today)->format('l, F jS, Y') }}</p>
+        </div>
+        @if ($admin->role_type === 'Manager' && $admin->department)
+            <span
+                class="px-4 py-2 bg-indigo-50 border border-indigo-100 text-indigo-700 font-bold rounded-xl text-sm shadow-sm inline-flex items-center gap-2">
+                <i class="fa-solid fa-users"></i> {{ $admin->department->dept_name }} Team
+            </span>
+        @endif
+    </div>
 
-        <!-- Total Employees -->
-        <div
-            class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 hover:shadow-md transition-shadow">
-            <div class="w-14 h-14 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-users text-2xl"></i>
-            </div>
-            <div>
-                <p class="text-slate-500 text-sm font-medium">Total Employees</p>
-                <h3 class="text-2xl font-bold text-slate-800">124</h3>
+    <!-- Universal Attendance Stat Cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <span
+                class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">{{ $admin->role_type === 'Manager' ? 'Team Size' : 'Total Employees' }}</span>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center shrink-0"><i
+                        class="fa-solid fa-users"></i></div>
+                <h3 class="text-2xl font-bold text-slate-800">{{ $totalEmployees }}</h3>
             </div>
         </div>
-
-        <!-- Present Today -->
-        <div
-            class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 hover:shadow-md transition-shadow">
-            <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-circle-check text-2xl"></i>
-            </div>
-            <div>
-                <p class="text-slate-500 text-sm font-medium">Present Today</p>
-                <h3 class="text-2xl font-bold text-slate-800">110</h3>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Present Today</span>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-user-check"></i></div>
+                <h3 class="text-2xl font-bold text-slate-800">{{ $presentToday }}</h3>
             </div>
         </div>
-
-        <!-- Absent Today -->
-        <div
-            class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 hover:shadow-md transition-shadow">
-            <div class="w-14 h-14 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-circle-xmark text-2xl"></i>
-            </div>
-            <div>
-                <p class="text-slate-500 text-sm font-medium">Absent Today</p>
-                <h3 class="text-2xl font-bold text-slate-800">4</h3>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Absent Today</span>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-rose-50 text-rose-600 rounded-lg flex items-center justify-center shrink-0"><i
+                        class="fa-solid fa-user-xmark"></i></div>
+                <h3 class="text-2xl font-bold text-slate-800">{{ $absentToday }}</h3>
             </div>
         </div>
-
-        <!-- On Leave -->
-        <div
-            class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4 hover:shadow-md transition-shadow">
-            <div class="w-14 h-14 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center">
-                <i class="fa-solid fa-plane-departure text-2xl"></i>
-            </div>
-            <div>
-                <p class="text-slate-500 text-sm font-medium">On Leave</p>
-                <h3 class="text-2xl font-bold text-slate-800">10</h3>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">On Leave</span>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-amber-50 text-amber-600 rounded-lg flex items-center justify-center shrink-0"><i
+                        class="fa-solid fa-plane"></i></div>
+                <h3 class="text-2xl font-bold text-slate-800">{{ $onLeaveToday }}</h3>
             </div>
         </div>
-
     </div>
 
     <!-- Main Content Area Split -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-        <!-- Next Steps / Quick Actions -->
-        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-            <div class="flex items-center justify-between mb-6">
-                <h3 class="text-lg font-bold text-slate-800">System Setup Progress</h3>
-                {{-- <span class="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full">Phase 1</span> --}}
-            </div>
+        <!-- DYNAMIC MIDDLE COLUMN (ROLE SPECIFIC) -->
+        <div class="lg:col-span-2 space-y-6">
 
-            {{-- <p class="text-slate-600 mb-6 text-sm leading-relaxed">
-                The core project foundation and authentication are complete. Follow the dependency chain below to configure
-                the master data before adding employees.
-            </p> --}}
+            @if ($admin->role_type === 'Super Admin' || $admin->role_type === 'Custom')
+                <!-- SUPER ADMIN / CEO DASHBOARD -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                    <div class="flex items-center justify-between mb-6 border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-800"><i
+                                class="fa-solid fa-chart-line text-indigo-600 mr-2"></i> Organization Metrics</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="p-4 border border-slate-100 bg-slate-50 rounded-xl">
+                            <i class="fa-solid fa-building text-2xl text-slate-400 mb-2 block"></i>
+                            <h4 class="font-bold text-slate-800 text-lg">{{ $roleData['departments'] }}</h4>
+                            <p class="text-xs text-slate-500 font-semibold uppercase">Departments</p>
+                        </div>
+                        <div class="p-4 border border-slate-100 bg-slate-50 rounded-xl">
+                            <i class="fa-solid fa-wallet text-2xl text-amber-400 mb-2 block"></i>
+                            <h4 class="font-bold text-slate-800 text-lg">
+                                ₹{{ number_format($roleData['pending_expenses'], 2) }}</h4>
+                            <p class="text-xs text-slate-500 font-semibold uppercase">Pending Expenses</p>
+                        </div>
+                        <div class="p-4 border border-slate-100 bg-slate-50 rounded-xl">
+                            <i class="fa-solid fa-user-shield text-2xl text-indigo-400 mb-2 block"></i>
+                            <h4 class="font-bold text-slate-800 text-lg">{{ $roleData['active_admins'] }}</h4>
+                            <p class="text-xs text-slate-500 font-semibold uppercase">Active Mgmt Roles</p>
+                        </div>
+                    </div>
+                </div>
+            @elseif($admin->role_type === 'HR')
+                <!-- HR DASHBOARD -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                    <div class="flex items-center justify-between mb-6 border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-800"><i
+                                class="fa-solid fa-clipboard-user text-emerald-600 mr-2"></i> HR Action Desk</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <a href="{{ route('admin.leaves.requests') }}"
+                            class="p-4 border border-emerald-100 bg-emerald-50/50 rounded-xl hover:bg-emerald-50 transition-colors group block">
+                            <h4 class="font-bold text-slate-800 text-xl group-hover:text-emerald-700">
+                                {{ $roleData['pending_leaves'] }}</h4>
+                            <p class="text-xs text-slate-600 font-semibold mt-1">Pending Leaves <i
+                                    class="fa-solid fa-arrow-right text-[10px] ml-1"></i></p>
+                        </a>
+                        <a href="{{ route('admin.hr-letters.index') }}"
+                            class="p-4 border border-blue-100 bg-blue-50/50 rounded-xl hover:bg-blue-50 transition-colors group block">
+                            <h4 class="font-bold text-slate-800 text-xl group-hover:text-blue-700">
+                                {{ $roleData['pending_letters'] }}</h4>
+                            <p class="text-xs text-slate-600 font-semibold mt-1">Letter Requests <i
+                                    class="fa-solid fa-arrow-right text-[10px] ml-1"></i></p>
+                        </a>
+                        <div class="p-4 border border-slate-100 bg-slate-50 rounded-xl">
+                            <h4 class="font-bold text-slate-800 text-xl">{{ $roleData['new_hires'] }}</h4>
+                            <p class="text-xs text-slate-500 font-semibold mt-1">Hired This Month</p>
+                        </div>
+                    </div>
+                </div>
+            @elseif($admin->role_type === 'Manager')
+                <!-- MANAGER DASHBOARD -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                    <div class="flex items-center justify-between mb-6 border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-inbox text-amber-500 mr-2"></i>
+                            Team Approvals</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <a href="{{ route('admin.leaves.requests') }}"
+                            class="p-4 border border-amber-100 bg-amber-50/50 rounded-xl hover:bg-amber-100 transition-colors group flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-600 font-semibold uppercase tracking-wider mb-1">Leave Requests
+                                </p>
+                                <h4 class="font-bold text-slate-800 text-2xl group-hover:text-amber-700">
+                                    {{ $roleData['pending_leaves'] }} <span
+                                        class="text-sm font-medium text-slate-500">Pending</span></h4>
+                            </div>
+                            <div
+                                class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-amber-500 shadow-sm">
+                                <i class="fa-solid fa-arrow-right"></i></div>
+                        </a>
+                        <a href="{{ route('admin.travel-expenses.index') }}"
+                            class="p-4 border border-indigo-100 bg-indigo-50/50 rounded-xl hover:bg-indigo-100 transition-colors group flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-slate-600 font-semibold uppercase tracking-wider mb-1">Travel Plans
+                                </p>
+                                <h4 class="font-bold text-slate-800 text-2xl group-hover:text-indigo-700">
+                                    {{ $roleData['pending_travel'] }} <span
+                                        class="text-sm font-medium text-slate-500">Pending</span></h4>
+                            </div>
+                            <div
+                                class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-indigo-500 shadow-sm">
+                                <i class="fa-solid fa-arrow-right"></i></div>
+                        </a>
+                    </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <a href="#"
-                    class="p-4 border border-indigo-100 bg-indigo-50/50 rounded-xl hover:bg-indigo-50 transition-colors group">
-                    <i class="fa-solid fa-building text-2xl text-indigo-600 mb-2 block"></i>
-                    <h4 class="font-semibold text-slate-800 group-hover:text-indigo-700 transition-colors">1. Departments
-                    </h4>
-                    <p class="text-xs text-slate-500 mt-1">Create organization structure</p>
-                </a>
+                    <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">My Team Roster</h4>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($roleData['my_team'] as $teamMember)
+                            <span
+                                class="px-3 py-1.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium">
+                                <i class="fa-solid fa-user text-slate-400 mr-1"></i>
+                                {{ explode(' ', $teamMember->emp_name)[0] }}
+                            </span>
+                        @endforeach
+                        <a href="{{ route('admin.employees.index') }}"
+                            class="px-3 py-1.5 bg-white border border-slate-200 text-indigo-600 hover:bg-indigo-50 rounded-lg text-xs font-bold transition-colors">View
+                            All</a>
+                    </div>
+                </div>
+            @endif
 
-                <a href="#"
-                    class="p-4 border border-slate-100 rounded-xl hover:border-slate-300 hover:bg-slate-50 transition-colors group">
-                    <i
-                        class="fa-solid fa-id-badge text-2xl text-slate-400 group-hover:text-slate-600 mb-2 block transition-colors"></i>
-                    <h4 class="font-semibold text-slate-800">2. Designations</h4>
-                    <p class="text-xs text-slate-500 mt-1">Add job titles and roles</p>
-                </a>
-
-                <a href="#"
-                    class="p-4 border border-slate-100 rounded-xl hover:border-slate-300 hover:bg-slate-50 transition-colors group">
-                    <i
-                        class="fa-solid fa-clock text-2xl text-slate-400 group-hover:text-slate-600 mb-2 block transition-colors"></i>
-                    <h4 class="font-semibold text-slate-800">3. Shifts</h4>
-                    <p class="text-xs text-slate-500 mt-1">Configure working hours</p>
-                </a>
-            </div>
         </div>
 
-        <!-- Real-time Activity Placeholder -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
-            <h3 class="text-lg font-bold text-slate-800 mb-6">Recent Check-ins</h3>
-
-            <div class="space-y-4">
-                <div class="flex items-center gap-3">
-                    <div
-                        class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 font-semibold text-xs">
-                        AS
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-sm font-semibold text-slate-800">Aarav Sharma</h4>
-                        <p class="text-xs text-slate-500">Software Engineer</p>
-                    </div>
-                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">09:00 AM</span>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <div
-                        class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 font-semibold text-xs">
-                        PV
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-sm font-semibold text-slate-800">Pooja Verma</h4>
-                        <p class="text-xs text-slate-500">HR Manager</p>
-                    </div>
-                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">09:05 AM</span>
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <div
-                        class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 font-semibold text-xs">
-                        RP
-                    </div>
-                    <div class="flex-1">
-                        <h4 class="text-sm font-semibold text-slate-800">Rohan Patel</h4>
-                        <p class="text-xs text-slate-500">Marketing Lead</p>
-                    </div>
-                    <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full">09:32 AM</span>
-                </div>
+        <!-- LIVE ACTIVITY WIDGET (RIGHT COLUMN) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 h-fit">
+            <div class="flex items-center justify-between mb-6 border-b border-slate-100 pb-3">
+                <h3 class="text-lg font-bold text-slate-800">Live Check-ins</h3>
+                @if ($admin->hasPermission('attendance'))
+                    <a href="{{ route('admin.attendance.index') }}"
+                        class="text-xs font-bold text-indigo-600 hover:text-indigo-800">View Grid</a>
+                @endif
             </div>
 
-            <button
-                class="w-full mt-6 py-2 border border-slate-200 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-colors">
-                View All Logs
-            </button>
+            @if ($recentCheckins->isEmpty())
+                <div class="text-center py-6">
+                    <i class="fa-regular fa-clock text-3xl text-slate-300 mb-2"></i>
+                    <p class="text-sm text-slate-500">No check-ins logged yet today.</p>
+                </div>
+            @else
+                <div class="space-y-4">
+                    @foreach ($recentCheckins as $checkin)
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-10 h-10 bg-slate-100 rounded-full flex items-center justify-center text-slate-600 font-bold text-xs shrink-0 overflow-hidden">
+                                @if ($checkin->employee->profile_photo)
+                                    <img src="{{ asset($checkin->employee->profile_photo) }}"
+                                        class="w-full h-full object-cover">
+                                @else
+                                    {{ substr($checkin->employee->emp_name, 0, 1) }}
+                                @endif
+                            </div>
+                            <div class="flex-1 overflow-hidden">
+                                <h4 class="text-sm font-semibold text-slate-800 truncate">
+                                    {{ $checkin->employee->emp_name }}</h4>
+                                <p class="text-[10px] text-slate-500 truncate">
+                                    {{ $checkin->employee->designation->designation_name ?? 'Staff' }}</p>
+                            </div>
+                            <span
+                                class="text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-100 px-2 py-1 rounded shrink-0">
+                                {{ $checkin->check_in_time->format('h:i A') }}
+                            </span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
     </div>

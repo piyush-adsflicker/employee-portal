@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Admin;
@@ -7,6 +8,10 @@ use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\Designation;
 use App\Models\Shift;
+use App\Models\LeaveRequest;
+use App\Models\HrLetterRequest;
+use App\Models\ExpenseClaim;
+use App\Models\TravelRequest;
 use App\Http\Controllers\Controller;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -17,45 +22,72 @@ class AdminController extends Controller
 {
     public function dashboard()
     {
+        $admin = Auth::guard('admin')->user();
         $today = Carbon::today()->format('Y-m-d');
 
-        // 1. Top Stat Cards
-        $totalEmployees = Employee::where('is_active', true)->count();
-        
-        $presentToday = Attendance::where('attendance_date', $today)
-            ->whereIn('status', ['Present', 'Late'])
-            ->count();
-            
-        $absentToday = Attendance::where('attendance_date', $today)
-            ->where('status', 'Absent')
-            ->count();
-            
-        $onLeaveToday = Attendance::where('attendance_date', $today)
-            ->where('status', 'Leave')
-            ->count();
+        $empQuery = Employee::where('is_active', true);
+        $attQuery = Attendance::where('attendance_date', $today);
 
-        // 2. Real-time Activity (Latest 5 check-ins today)
-        $recentCheckins = Attendance::with(['employee.designation'])
-            ->where('attendance_date', $today)
+        // --- If Manager: Scope Everything to their Department ---
+        if ($admin->role_type === 'Manager' && $admin->department_id) {
+            $empQuery->where('department_id', $admin->department_id);
+            $attQuery->whereHas('employee', function ($q) use ($admin) {
+                $q->where('department_id', $admin->department_id);
+            });
+        }
+
+        // --- 1. Universal Top Stat Cards ---
+        $totalEmployees = (clone $empQuery)->count();
+        $presentToday   = (clone $attQuery)->whereIn('status', ['Present', 'Late', 'Half Day'])->count();
+        $absentToday    = (clone $attQuery)->where('status', 'Absent')->count();
+        $onLeaveToday   = (clone $attQuery)->where('status', 'Leave')->count();
+
+        // --- 2. Real-time Activity (Check-ins) ---
+        $recentCheckins = (clone $attQuery)->with(['employee.designation'])
             ->whereNotNull('check_in_time')
             ->orderBy('check_in_time', 'desc')
             ->take(5)
             ->get();
 
-        // 3. Setup Progress Indicators
-        $setup = [
-            'departments' => Department::count(),
-            'designations' => Designation::count(),
-            'shifts' => Shift::count(),
-        ];
+        // --- 3. Role-Specific Data ---
+        $roleData = [];
+
+        if ($admin->role_type === 'Super Admin' || $admin->role_type === 'Custom') {
+            // CEO / Admin Stats
+            $roleData['departments'] = Department::count();
+            $roleData['pending_expenses'] = ExpenseClaim::where('status', 'Pending')->sum('amount');
+            $roleData['active_admins'] = Admin::where('is_active', true)->count();
+        } elseif ($admin->role_type === 'HR') {
+            // HR Stats
+            $roleData['pending_leaves'] = LeaveRequest::where('status', 'Pending')->count();
+            $roleData['pending_letters'] = HrLetterRequest::where('status', 'Pending')->count();
+            $roleData['new_hires'] = Employee::whereMonth('joining_date', Carbon::now()->month)->count();
+        } elseif ($admin->role_type === 'Manager') {
+            // Manager Stats
+            $deptId = $admin->department_id;
+
+            $roleData['pending_leaves'] = LeaveRequest::where('status', 'Pending')
+                ->whereHas('employee', function ($q) use ($deptId) {
+                    $q->where('department_id', $deptId);
+                })->count();
+
+            $roleData['pending_travel'] = TravelRequest::where('status', 'Pending')
+                ->whereHas('employee', function ($q) use ($deptId) {
+                    $q->where('department_id', $deptId);
+                })->count();
+
+            $roleData['my_team'] = Employee::where('department_id', $deptId)->where('is_active', true)->take(4)->get();
+        }
 
         return view('admin.dashboard', compact(
-            'totalEmployees', 
-            'presentToday', 
-            'absentToday', 
-            'onLeaveToday', 
-            'recentCheckins', 
-            'setup'
+            'admin',
+            'today',
+            'totalEmployees',
+            'presentToday',
+            'absentToday',
+            'onLeaveToday',
+            'recentCheckins',
+            'roleData'
         ));
     }
 
@@ -84,6 +116,6 @@ class AdminController extends Controller
 
         $admin->save();
 
-        return back()->with('success', 'Admin profile updated successfully!');
+        return back()->with('success', 'Profile updated successfully!');
     }
 }

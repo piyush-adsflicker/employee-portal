@@ -68,7 +68,8 @@
                     <div class="flex items-center gap-4 py-2 border-b border-slate-50">
                         <div
                             class="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
-                            <i class="fa-solid fa-envelope"></i></div>
+                            <i class="fa-solid fa-envelope"></i>
+                        </div>
                         <div class="overflow-hidden">
                             <p class="text-xs text-slate-500 font-bold uppercase mb-0.5">Email Address</p>
                             <p class="text-slate-800 font-medium truncate">{{ $employee->email ?? 'Not provided' }}</p>
@@ -77,7 +78,8 @@
                     <div class="flex items-center gap-4 py-2 border-b border-slate-50">
                         <div
                             class="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
-                            <i class="fa-solid fa-phone"></i></div>
+                            <i class="fa-solid fa-phone"></i>
+                        </div>
                         <div class="overflow-hidden">
                             <p class="text-xs text-slate-500 font-bold uppercase mb-0.5">Phone Number</p>
                             <p class="text-slate-800 font-medium truncate">{{ $employee->phone_number ?? 'Not provided' }}
@@ -87,7 +89,8 @@
                     <div class="flex items-center gap-4 py-2 border-b border-slate-50">
                         <div
                             class="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center text-rose-500 shrink-0">
-                            <i class="fa-solid fa-truck-medical"></i></div>
+                            <i class="fa-solid fa-truck-medical"></i>
+                        </div>
                         <div class="overflow-hidden">
                             <p class="text-xs text-slate-500 font-bold uppercase mb-0.5">Emergency Contact
                                 ({{ $employee->emergency_contact_relation ?: 'N/A' }})</p>
@@ -133,7 +136,7 @@
                 </div>
             </div>
 
-            <!-- Identity & Bank (Masked) -->
+            <!-- Identity & Bank (Masked with Toggle) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                 <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center"><i
@@ -146,16 +149,41 @@
                         <div class="flex justify-between items-center py-1">
                             <span class="text-sm text-slate-500"><i class="fa-solid fa-id-card text-slate-300 w-5"></i>
                                 PAN</span>
-                            <span
-                                class="font-mono font-bold text-slate-800 uppercase">{{ $employee->pan_number ? Str::mask($employee->pan_number, '*', 2, -2) : '--' }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800 uppercase"
+                                    data-raw="{{ $employee->pan_number ?: '--' }}"
+                                    data-masked="{{ $employee->pan_number ? Str::mask($employee->pan_number, '*', 2, -2) : '--' }}">
+                                    {{ $employee->pan_number ? Str::mask($employee->pan_number, '*', 2, -2) : '--' }}
+                                </span>
+                                @if ($employee->pan_number)
+                                    <button type="button"
+                                        class="text-slate-400 hover:text-teal-600 transition-colors toggle-sensitive"
+                                        title="Toggle Visibility">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                         <div class="flex justify-between items-center py-1">
                             <span class="text-sm text-slate-500"><i class="fa-solid fa-fingerprint text-slate-300 w-5"></i>
                                 Aadhaar</span>
-                            <span
-                                class="font-mono font-bold text-slate-800">{{ $employee->aadhaar_number ? Str::mask($employee->aadhaar_number, '*', 0, -4) : '--' }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800"
+                                    data-raw="{{ $employee->aadhaar_number ?: '--' }}"
+                                    data-masked="{{ $employee->aadhaar_number ? Str::mask($employee->aadhaar_number, '*', 0, -4) : '--' }}">
+                                    {{ $employee->aadhaar_number ? Str::mask($employee->aadhaar_number, '*', 0, -4) : '--' }}
+                                </span>
+                                @if ($employee->aadhaar_number)
+                                    <button type="button"
+                                        class="text-slate-400 hover:text-teal-600 transition-colors toggle-sensitive"
+                                        title="Toggle Visibility">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                     </div>
+
                     <p
                         class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-3 border-t border-slate-100 pt-4">
                         Bank Details</p>
@@ -166,17 +194,26 @@
                         </div>
                         <div class="flex justify-between items-center py-1">
                             <span class="text-sm text-slate-500">Account No.</span>
-                            <span
-                                class="font-mono font-bold text-slate-800">{{ $employee->bank_account_no ? Str::mask($employee->bank_account_no, '*', 0, -4) : '--' }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-800"
+                                    data-raw="{{ $employee->bank_account_no ?: '--' }}"
+                                    data-masked="{{ $employee->bank_account_no ? Str::mask($employee->bank_account_no, '*', 0, -4) : '--' }}">
+                                    {{ $employee->bank_account_no ? Str::mask($employee->bank_account_no, '*', 0, -4) : '--' }}
+                                </span>
+                                @if ($employee->bank_account_no)
+                                    <button type="button"
+                                        class="text-slate-400 hover:text-teal-600 transition-colors toggle-sensitive"
+                                        title="Toggle Visibility">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                @endif
+                            </div>
                         </div>
                         <div class="flex justify-between items-center py-1">
                             <span class="text-sm text-slate-500">IFSC Code</span>
-                            <span class="font-mono font-semibold text-slate-700">{{ $employee->bank_ifsc ?: '--' }}</span>
+                            <span
+                                class="font-mono font-semibold text-slate-700 uppercase">{{ $employee->bank_ifsc ?: '--' }}</span>
                         </div>
-                    </div>
-                    <div class="mt-4 p-2 bg-slate-50 border border-slate-100 rounded text-center">
-                        <p class="text-[10px] text-slate-400"><i class="fa-solid fa-lock text-slate-300"></i> Sensitive data
-                            is masked for security. Contact HR for updates.</p>
                     </div>
                 </div>
             </div>
@@ -245,7 +282,6 @@
         </div>
     @endif
 
-    <!-- Keep Existing Edit Modal Here (Removed for brevity, keep the existing one in your code) -->
     <!-- Edit Profile Modal -->
     <div id="profileModal"
         class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto w-full h-full flex items-center justify-center opacity-0 transition-opacity duration-300">
@@ -332,6 +368,23 @@
     </div>
 
     <script>
+        // Sensitive Data Toggle Logic
+        document.querySelectorAll('.toggle-sensitive').forEach(button => {
+            button.addEventListener('click', function() {
+                const icon = this.querySelector('i');
+                const dataSpan = this.previousElementSibling;
+                const isMasked = icon.classList.contains('fa-eye');
+
+                if (isMasked) {
+                    dataSpan.textContent = dataSpan.getAttribute('data-raw');
+                    icon.classList.replace('fa-eye', 'fa-eye-slash');
+                } else {
+                    dataSpan.textContent = dataSpan.getAttribute('data-masked');
+                    icon.classList.replace('fa-eye-slash', 'fa-eye');
+                }
+            });
+        });
+
         const modal = document.getElementById('profileModal');
         const modalContent = document.getElementById('profileModalContent');
 
@@ -355,7 +408,7 @@
             if (!lightbox) return;
             const img = document.getElementById('lightbox-img');
             lightbox.classList.remove('hidden');
-            document.body.classList.add('overflow-hidden'); // Prevent background scrolling
+            document.body.classList.add('overflow-hidden');
             setTimeout(() => {
                 lightbox.classList.remove('opacity-0');
                 img.classList.remove('scale-95');
@@ -372,7 +425,6 @@
             setTimeout(() => lightbox.classList.add('hidden'), 300);
         }
 
-        // Close when pressing Escape key
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeProfileModal();
@@ -380,7 +432,6 @@
             }
         });
 
-        // Close on outside click
         modal.addEventListener('click', (e) => {
             if (e.target === modal) closeProfileModal();
         });

@@ -24,8 +24,17 @@ class AuthController extends Controller
         ]);
 
         if (Auth::guard('admin')->attempt($credentials)) {
+            $admin = Auth::guard('admin')->user();
+
+            if (!$admin->is_active) {
+                Auth::guard('admin')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                return back()->with('error', 'Your administrative account has been suspended.');
+            }
+
             $request->session()->regenerate();
-            return redirect()->route('admin.dashboard')->with('success', 'Welcome back Admin!');
+            return redirect()->route('admin.dashboard')->with('success', 'Welcome back, ' . $admin->name . '!');
         }
 
         return back()->with('error', 'Invalid credentials');

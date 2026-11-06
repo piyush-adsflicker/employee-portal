@@ -13,7 +13,7 @@ use App\Models\EmployeeTimeline;
 use App\Models\Shift;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB; // <-- IMPORTED DB FACADE
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 
@@ -55,7 +55,7 @@ class EmployeeController extends Controller
             'shift_id'                   => 'nullable|exists:shifts,id',
             'joining_date'               => 'nullable|date',
             'employment_type'            => 'required|string|max:50',
-            'salary_ctc'                 => 'nullable|numeric|min:0',
+            'salary_ctc'                 => 'required|numeric|min:0',
             'skills'                     => 'nullable|string',
             'previous_experience'        => 'nullable|string',
             'emergency_contact_name'     => 'nullable|string|max:255',
@@ -180,7 +180,7 @@ class EmployeeController extends Controller
             'shift_id'                   => 'nullable|exists:shifts,id',
             'joining_date'               => 'nullable|date',
             'employment_type'            => 'required|string|max:50',
-            'salary_ctc'                 => 'nullable|numeric|min:0',
+            'salary_ctc'                 => 'required|numeric|min:0',
             'skills'                     => 'nullable|string',
             'previous_experience'        => 'nullable|string',
             'emergency_contact_name'     => 'nullable|string|max:255',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CheckAdminPermission;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,13 +23,15 @@ return Application::configure(basePath: dirname(__DIR__))
                 return route('admin.dashboard');
             }
 
-            // Agar Employee login hai (aapka employee web guard use kar raha hai)
             if (Auth::guard('web')->check()) {
                 return route('employee.dashboard');
             }
 
             return route('home');
         });
+        $middleware->alias([
+            'permission' => CheckAdminPermission::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
