@@ -116,10 +116,6 @@ jobs:
           chown -R deploy:apache storage bootstrap/cache
           chmod -R ug+rwX storage bootstrap/cache
 
-          if command -v chcon >/dev/null 2>&1; then
-            chcon -R -t httpd_sys_rw_content_t storage bootstrap/cache
-          fi
-
           echo "Refreshing Laravel caches..."
 
           php artisan optimize:clear
