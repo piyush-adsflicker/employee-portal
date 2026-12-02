@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CheckAdminPermission;
+use App\Http\Middleware\LogAdminActivity;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(
             fn(Request $request) =>
-            $request->is('admin*') ? route('admin.login') : route('login')
+            $request->is('management*') ? route('admin.login') : route('login')
         );
         $middleware->redirectUsersTo(function (Request $request) {
             if (Auth::guard('admin')->check()) {
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
         $middleware->alias([
             'permission' => CheckAdminPermission::class,
+            'audit.log'  => LogAdminActivity::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

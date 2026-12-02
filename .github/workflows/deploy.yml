@@ -1,0 +1,131 @@
+
+name: Deploy CRM to Production
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  lint-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Setup PHP
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          extensions: mbstring, xml, curl, zip, gd, intl, bcmath, pdo_mysql
+
+      # 3. Validate Composer
+      - name: Validate Composer
+        run: composer validate --no-check-publish
+
+      # 4. PHP syntax check
+      - name: PHP syntax lint
+        run: |
+          find app config routes database -type f -name "*.php" \
+            -print0 | xargs -0 -n1 -P4 php -l
+
+      # 5. Check env usage
+      - name: Guard against runtime env()
+        run: |
+          if grep -rnE "[^a-zA-Z0-9_]env\(" app/ resources/; then
+            echo "Direct env() usage detected outside config/"
+            exit 1
+          fi
+
+      # 6. SSH setup
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh-keyscan -p "${{ secrets.SSH_PORT }}" \
+            -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      # 7. Deploy code
+      - name: Sync files to production
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          SSH_OPTS="-i ~/.ssh/deploy_key -p ${SSH_PORT} -o BatchMode=yes"
+
+          rsync -rlDz --delete --no-perms --no-owner --no-group \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='vendor/' \
+            --exclude='node_modules/' \
+            --exclude='storage/' \
+            --exclude='bootstrap/cache/*.php' \
+            -e "ssh ${SSH_OPTS}" \
+            ./ "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH}/"
+
+      # 8. Run production commands
+      - name: Finalize deployment
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -p "${SSH_PORT}" \
+            "${SSH_USER}@${SSH_HOST}" \
+            "DEPLOY_PATH='${DEPLOY_PATH}' bash -s" <<'EOF'
+
+          set -euo pipefail
+
+          cd "$DEPLOY_PATH"
+
+          echo "Installing Composer dependencies..."
+
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --optimize-autoloader \
+            --no-interaction
+
+          echo "Preparing Laravel directories..."
+
+          mkdir -p storage/framework/{sessions,views,cache/data}
+          mkdir -p storage/logs bootstrap/cache
+
+          echo "Fixing permissions..."
+
+          chown -R deploy:apache storage bootstrap/cache
+          chmod -R ug+rwX storage bootstrap/cache
+
+          if command -v chcon >/dev/null 2>&1; then
+            chcon -R -t httpd_sys_rw_content_t storage bootstrap/cache
+          fi
+
+          echo "Refreshing Laravel caches..."
+
+          php artisan optimize:clear
+          php artisan config:cache
+          php artisan view:cache
+
+          echo "Deployment successful!"
+
+          EOF

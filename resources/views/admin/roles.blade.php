@@ -9,7 +9,7 @@
             class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h3 class="text-xl font-bold text-slate-800">Administrative Accounts & RBAC</h3>
-                <p class="text-sm text-slate-500 mt-0.5">Create HR, Manager, Sub-Admin, or Custom roles and assign granular
+                <p class="text-sm text-slate-500 mt-0.5">Create HR, Manager, Sub-Admin or Custom roles and assign granular
                     module permissions.</p>
             </div>
             <button onclick="openRoleModal('add')"
@@ -42,16 +42,14 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-sm">
-                        @foreach ($admins as $adm)
+                        @forelse ($admins as $adm)
                             @php
                                 $displayRole =
                                     $adm->role_type === 'Custom' && $adm->custom_role_name
                                         ? $adm->custom_role_name
                                         : $adm->role_type;
                                 $badgeClass = 'bg-slate-100 text-slate-700 border-slate-200';
-                                if ($adm->role_type === 'Super Admin') {
-                                    $badgeClass = 'bg-indigo-50 text-indigo-700 border-indigo-200';
-                                } elseif ($adm->role_type === 'HR') {
+                                if ($adm->role_type === 'HR') {
                                     $badgeClass = 'bg-emerald-50 text-emerald-700 border-emerald-200';
                                 } elseif ($adm->role_type === 'Manager') {
                                     $badgeClass = 'bg-amber-50 text-amber-700 border-amber-200';
@@ -73,38 +71,53 @@
                                     </div>
                                 </td>
                                 <td class="px-4 py-3">
-                                    <span
-                                        class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $badgeClass }} inline-block">
-                                        {{ $displayRole }}
-                                    </span>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span
+                                            class="px-2.5 py-1 rounded-full text-xs font-bold border {{ $badgeClass }} inline-block">
+                                            {{ $displayRole }}
+                                        </span>
+                                        @if ($adm->isTeamScoped())
+                                            <span
+                                                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 inline-flex items-center gap-1">
+                                                <i class="fa-solid fa-users text-[9px]"></i> Team Only
+                                            </span>
+                                        @else
+                                            <span
+                                                class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+                                                <i class="fa-solid fa-globe text-[9px]"></i> Org-Wide
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    @if ($adm->employee)
+                                        <p class="text-xs text-slate-600 mt-1.5 font-semibold">
+                                            <i class="fa-solid fa-id-badge text-indigo-400 mr-1"></i>
+                                            {{ $adm->employee->emp_name }}
+                                            <span class="text-slate-400 font-normal">({{ $adm->employee->emp_id }})</span>
+                                        </p>
+                                    @endif
+
                                     @if ($adm->department)
-                                        <p class="text-xs text-slate-500 mt-1.5 font-medium">
+                                        <p class="text-xs text-slate-500 mt-1 font-medium">
                                             <i class="fa-solid fa-building text-slate-400 mr-1"></i> Dept:
                                             {{ $adm->department->dept_name }}
                                         </p>
                                     @endif
                                 </td>
                                 <td class="px-4 py-3 max-w-md">
-                                    @if ($adm->isSuperAdmin())
-                                        <span
-                                            class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5">
-                                            <i class="fa-solid fa-crown text-[10px]"></i> Full System Access (All Modules)
-                                        </span>
-                                    @else
-                                        <div class="flex flex-wrap gap-1.5">
-                                            @forelse($adm->permissions ?? [] as $permKey)
-                                                @if (isset($modules[$permKey]))
-                                                    <span
-                                                        class="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-[11px] font-semibold">
-                                                        {{ $modules[$permKey]['label'] }}
-                                                    </span>
-                                                @endif
-                                            @empty
-                                                <span class="text-xs text-slate-400 italic">Dashboard Only (No modules
-                                                    assigned)</span>
-                                            @endforelse
-                                        </div>
-                                    @endif
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @forelse($adm->permissions ?? [] as $permKey)
+                                            @if (isset($modules[$permKey]))
+                                                <span
+                                                    class="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-[11px] font-semibold">
+                                                    {{ $modules[$permKey]['label'] }}
+                                                </span>
+                                            @endif
+                                        @empty
+                                            <span class="text-xs text-slate-400 italic">Dashboard Only (No modules
+                                                assigned)</span>
+                                        @endforelse
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3 text-center">
                                     @if ($adm->id === 1)
@@ -142,7 +155,17 @@
                                     @endif
                                 </td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-12 text-center text-slate-500">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fa-solid fa-user-shield text-4xl text-slate-300 mb-3"></i>
+                                        <p class="text-base font-medium">No HR, Manager or Sub-Admin accounts created yet.
+                                        </p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
@@ -201,7 +224,6 @@
                             <option value="Manager">Manager</option>
                             <option value="Sub-Admin">Sub-Admin</option>
                             <option value="Custom">Other / Custom Role</option>
-                            <option value="Super Admin">Super Admin / CEO</option>
                         </select>
                     </div>
 
@@ -213,7 +235,7 @@
 
                     <div id="deptScopeWrapper">
                         <label class="block text-slate-700 text-xs font-bold uppercase mb-1.5">Department Scope <span
-                                class="text-[10px] text-slate-400 font-normal">(For Managers)</span></label>
+                                class="text-[10px] text-slate-400 font-normal">(Optional)</span></label>
                         <select name="department_id" id="r_department_id"
                             class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500">
                             <option value="">All Departments (Global)</option>
@@ -221,6 +243,32 @@
                                 <option value="{{ $dept->id }}">{{ $dept->dept_name }}</option>
                             @endforeach
                         </select>
+                    </div>
+                </div>
+
+                <!-- Employee Profile Link & Reporting Access Scope -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+                    <div>
+                        <label class="block text-slate-700 text-xs font-bold uppercase mb-1.5">
+                            Linked Employee Profile <span id="empReqStar" class="text-red-500 hidden">*</span>
+                        </label>
+                        <select name="employee_id" id="r_employee_id" onchange="handleLinkedEmployeeChange()"
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:bg-white focus:ring-2 focus:ring-indigo-500">
+                            <option value="">-- Not Linked --</option>
+                        </select>
+                        <p class="text-[11px] text-slate-400 mt-1">Links this HR/Manager login to their employee profile.
+                        </p>
+                    </div>
+
+                    <div id="accessScopeWrapper">
+                        <label class="block text-slate-700 text-xs font-bold uppercase mb-1.5">Data Access Scope *</label>
+                        <select name="access_scope" id="r_access_scope" onchange="syncAccessScopeRequirements()" required
+                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold focus:ring-2 focus:ring-indigo-500">
+                            <option value="all">Organization-Wide (All Employees)</option>
+                            <option value="team_only">Reporting Team Only (Direct Team Members)</option>
+                        </select>
+                        <p class="text-[11px] text-slate-400 mt-1">Team-Only restricts managers to view and approve only
+                            their assigned team.</p>
                     </div>
                 </div>
 
@@ -260,14 +308,6 @@
                     </div>
                 </div>
 
-                <!-- Super Admin Notice -->
-                <div id="superAdminNotice"
-                    class="hidden p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-800 font-medium flex items-center gap-3">
-                    <i class="fa-solid fa-crown text-lg text-indigo-600"></i>
-                    <span><strong>Super Admin / CEO</strong> automatically receives unrestricted access to all current and
-                        future modules across the entire organization.</span>
-                </div>
-
                 <div class="pt-4 border-t border-slate-100 flex justify-end gap-3">
                     <button type="button" onclick="closeRoleModal()"
                         class="px-4 py-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold text-sm">Cancel</button>
@@ -279,19 +319,41 @@
         </div>
     </div>
 
+    @php
+        $roleEmployeesJson = $employees
+            ->map(
+                fn($emp) => [
+                    'id' => $emp->id,
+                    'label' =>
+                        $emp->emp_name . ' (' . $emp->emp_id . ') — ' . ($emp->department->dept_name ?? 'No Dept'),
+                    'name' => $emp->emp_name,
+                    'email' => $emp->email ?? '',
+                    'dept' => $emp->department_id ?? '',
+                    'reporting_manager_id' => $emp->reporting_manager_id,
+                    'linked_admin_id' => $linkedEmployeeMap[$emp->id] ?? null,
+                ],
+            )
+            ->values();
+    @endphp
+
     <script>
         const roleModal = document.getElementById('roleModal');
         const roleModalContent = document.getElementById('roleModalContent');
         const roleForm = document.getElementById('roleForm');
         const roleMethodContainer = document.getElementById('roleMethodContainer');
 
+        // Dynamic route templates so URL prefix changes never break modal actions
+        const storeRoleUrl = "{{ route('admin.roles.store') }}";
+        const updateRoleUrlTemplate = "{{ route('admin.roles.update', ['admin' => '__ID__']) }}";
+        const toggleRoleUrlTemplate = "{{ route('admin.roles.toggle-status', ['admin' => '__ID__']) }}";
+
         const rolePresets = {
             'HR': ['departments', 'designations', 'employees', 'organization_files', 'hr_letters', 'shifts', 'holidays',
-                'attendance', 'leaves'
+                'attendance', 'leaves', 'reports'
             ],
-            'Manager': ['attendance', 'leaves', 'travel_expenses'],
+            'Manager': ['employees', 'attendance', 'leaves', 'travel_expenses', 'reports'],
             'Sub-Admin': ['departments', 'designations', 'employees', 'assets', 'organization_files', 'hr_letters',
-                'travel_expenses', 'shifts', 'holidays', 'attendance', 'leaves'
+                'travel_expenses', 'shifts', 'holidays', 'attendance', 'leaves', 'reports'
             ],
             'Custom': []
         };
@@ -306,7 +368,7 @@
             if (mode === 'add') {
                 document.getElementById('roleModalTitle').textContent = 'Create Role Account';
                 document.getElementById('roleSubmitBtn').textContent = 'Create Account';
-                roleForm.action = "{{ route('admin.roles.store') }}";
+                roleForm.action = storeRoleUrl;
                 roleMethodContainer.innerHTML = '';
 
                 document.getElementById('r_name').value = '';
@@ -319,11 +381,12 @@
                 document.getElementById('r_custom_role').value = '';
                 document.getElementById('r_department_id').value = '';
 
+                populateHierarchyFields('add', null);
                 handleRoleTypeChange(true);
             } else {
                 document.getElementById('roleModalTitle').textContent = 'Edit Role & Permissions: ' + data.name;
                 document.getElementById('roleSubmitBtn').textContent = 'Save Changes';
-                roleForm.action = `/admin/roles/${data.id}`;
+                roleForm.action = updateRoleUrlTemplate.replace('__ID__', data.id);
                 roleMethodContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
                 document.getElementById('r_name').value = data.name;
@@ -332,10 +395,11 @@
                 document.getElementById('r_password').required = false;
                 document.getElementById('pwdReqStar').classList.add('hidden');
 
-                document.getElementById('r_role_type').value = data.role_type || 'Super Admin';
+                document.getElementById('r_role_type').value = data.role_type || 'HR';
                 document.getElementById('r_custom_role').value = data.custom_role_name || '';
                 document.getElementById('r_department_id').value = data.department_id || '';
 
+                populateHierarchyFields('edit', data);
                 handleRoleTypeChange(false);
 
                 const savedPerms = Array.isArray(data.permissions) ? data.permissions : [];
@@ -351,12 +415,79 @@
             setTimeout(() => roleModal.classList.add('hidden'), 300);
         }
 
+        const roleEmployeesList = @json($roleEmployeesJson);
+        let activeRoleAdminId = '';
+
+        function rebuildRoleEmployeeOptions(selectedEmpId = '') {
+            const empSelect = document.getElementById('r_employee_id');
+            const scope = document.getElementById('r_access_scope').value;
+            const keepValue = selectedEmpId !== '' ? String(selectedEmpId) : empSelect.value;
+
+            empSelect.innerHTML = '<option value="">-- Not Linked --</option>';
+
+            roleEmployeesList.forEach(emp => {
+                const empIdStr = String(emp.id);
+                const linkedAdminId = emp.linked_admin_id ? String(emp.linked_admin_id) : '';
+
+                // Hide employees already linked to any other management account
+                if (linkedAdminId && linkedAdminId !== activeRoleAdminId) {
+                    return;
+                }
+
+                if (scope === 'team_only' && emp.reporting_manager_id && empIdStr !== keepValue) {
+                    return;
+                }
+
+                const opt = document.createElement('option');
+                opt.value = empIdStr;
+                opt.textContent = emp.label;
+                opt.setAttribute('data-name', emp.name);
+                opt.setAttribute('data-email', emp.email);
+                opt.setAttribute('data-dept', emp.dept);
+                empSelect.appendChild(opt);
+            });
+
+            // Restore selected value if still eligible
+            const hasKeepOption = Array.from(empSelect.options).some(opt => opt.value === keepValue);
+            empSelect.value = hasKeepOption ? keepValue : '';
+        }
+
+        function populateHierarchyFields(mode, adminData = null) {
+            const scopeSelect = document.getElementById('r_access_scope');
+            activeRoleAdminId = (mode === 'edit' && adminData) ? String(adminData.id) : '';
+
+            if (mode === 'edit' && adminData) {
+                scopeSelect.value = adminData.access_scope || 'all';
+                rebuildRoleEmployeeOptions(adminData.employee_id ? String(adminData.employee_id) : '');
+            } else {
+                scopeSelect.value = 'all';
+                rebuildRoleEmployeeOptions('');
+            }
+
+            syncAccessScopeRequirements();
+        }
+
+        function syncAccessScopeRequirements() {
+            const scopeSelect = document.getElementById('r_access_scope');
+            const empSelect = document.getElementById('r_employee_id');
+            const empStar = document.getElementById('empReqStar');
+
+            rebuildRoleEmployeeOptions(empSelect.value);
+
+            if (scopeSelect.value === 'team_only') {
+                empSelect.required = true;
+                empStar.classList.remove('hidden');
+            } else {
+                empSelect.required = false;
+                empStar.classList.add('hidden');
+            }
+        }
+
         function handleRoleTypeChange(applyPreset = false) {
             const roleType = document.getElementById('r_role_type').value;
             const customWrapper = document.getElementById('customRoleWrapper');
             const customInput = document.getElementById('r_custom_role');
-            const permSection = document.getElementById('permissionsSection');
-            const superNotice = document.getElementById('superAdminNotice');
+            const scopeSelect = document.getElementById('r_access_scope');
 
             if (roleType === 'Custom') {
                 customWrapper.classList.remove('hidden');
@@ -366,20 +497,16 @@
                 customInput.required = false;
             }
 
-            if (roleType === 'Super Admin') {
-                permSection.classList.add('hidden');
-                superNotice.classList.remove('hidden');
-            } else {
-                permSection.classList.remove('hidden');
-                superNotice.classList.add('hidden');
+            if (applyPreset && rolePresets[roleType]) {
+                const preset = rolePresets[roleType];
+                document.querySelectorAll('.perm-checkbox').forEach(cb => {
+                    cb.checked = preset.includes(cb.value);
+                });
 
-                if (applyPreset && rolePresets[roleType]) {
-                    const preset = rolePresets[roleType];
-                    document.querySelectorAll('.perm-checkbox').forEach(cb => {
-                        cb.checked = preset.includes(cb.value);
-                    });
-                }
+                scopeSelect.value = roleType === 'Manager' ? 'team_only' : 'all';
             }
+
+            syncAccessScopeRequirements();
         }
 
         function setAllPermissions(state) {
@@ -399,7 +526,7 @@
         }
 
         function toggleAdminStatus(id, btn) {
-            fetch(`/admin/roles/${id}/toggle-status`, {
+            fetch(toggleRoleUrlTemplate.replace('__ID__', id), {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
@@ -427,6 +554,29 @@
                         Swal.fire('Action Denied', data.message || 'Unable to change status.', 'error');
                     }
                 });
+        }
+
+        function handleLinkedEmployeeChange() {
+            const empSelect = document.getElementById('r_employee_id');
+            const selectedOpt = empSelect.options[empSelect.selectedIndex];
+
+            if (!selectedOpt || !selectedOpt.value) {
+                return;
+            }
+
+            const empName = selectedOpt.getAttribute('data-name') || '';
+            const empEmail = selectedOpt.getAttribute('data-email') || '';
+            const empDept = selectedOpt.getAttribute('data-dept') || '';
+
+            if (empName) {
+                document.getElementById('r_name').value = empName;
+            }
+            if (empEmail) {
+                document.getElementById('r_email').value = empEmail;
+            }
+            if (empDept) {
+                document.getElementById('r_department_id').value = empDept;
+            }
         }
     </script>
 @endsection

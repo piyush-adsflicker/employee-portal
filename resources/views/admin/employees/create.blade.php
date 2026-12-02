@@ -50,7 +50,8 @@
                                     class="w-full px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-lg cursor-not-allowed text-sm">
                             </div>
                             <div>
-                                <label class="block text-slate-700 text-sm font-semibold mb-2">Joining Date</label>
+                                <label class="block text-slate-700 text-sm font-semibold mb-2">Joining / Tentative Joining
+                                    Date</label>
                                 <input type="date" name="joining_date" value="{{ old('joining_date', date('Y-m-d')) }}"
                                     class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
                             </div>
@@ -112,19 +113,34 @@
                                 </select>
                             </div>
                         </div>
-                        <div>
-                            <label class="block text-slate-700 text-sm font-semibold mb-2">Assigned Shift</label>
-                            <select name="shift_id"
-                                class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
-                                <option value="">-- Select Shift --</option>
-                                @foreach ($shifts as $shift)
-                                    <option value="{{ $shift->id }}"
-                                        {{ old('shift_id') == $shift->id ? 'selected' : '' }}>{{ $shift->shift_name }}
-                                        ({{ \Carbon\Carbon::parse($shift->start_time)->format('H:i') }} -
-                                        {{ \Carbon\Carbon::parse($shift->end_time)->format('H:i') }})
-                                    </option>
-                                @endforeach
-                            </select>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-slate-700 text-sm font-semibold mb-2">Assigned Shift</label>
+                                <select name="shift_id"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    <option value="">-- Select Shift --</option>
+                                    @foreach ($shifts as $shift)
+                                        <option value="{{ $shift->id }}"
+                                            {{ old('shift_id') == $shift->id ? 'selected' : '' }}>{{ $shift->shift_name }}
+                                            ({{ \Carbon\Carbon::parse($shift->start_time)->format('H:i') }} -
+                                            {{ \Carbon\Carbon::parse($shift->end_time)->format('H:i') }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-slate-700 text-sm font-semibold mb-2">Reporting Manager</label>
+                                <select name="reporting_manager_id"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    <option value="">-- None (Top Level / Independent) --</option>
+                                    @foreach ($managers as $mgr)
+                                        <option value="{{ $mgr->id }}"
+                                            {{ old('reporting_manager_id') == $mgr->id ? 'selected' : '' }}>
+                                            {{ $mgr->emp_name }} ({{ $mgr->emp_id }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
                         </div>
                         <div class="pt-2 border-t border-slate-100">
                             <label class="block text-slate-700 text-sm font-semibold mb-1">Panel Password <span
@@ -157,9 +173,11 @@
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Employment Type *</label>
                         <select name="employment_type"
                             class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
-                            @foreach (['Full-Time', 'Probation', 'Intern', 'Contract'] as $type)
+                            @foreach (['Pre-onboarding', 'Probation', 'Full-Time', 'Intern', 'Contract'] as $type)
                                 <option value="{{ $type }}"
-                                    {{ old('employment_type') == $type ? 'selected' : '' }}>{{ $type }}</option>
+                                    {{ old('employment_type', $employee->employment_type ?? 'Probation') == $type ? 'selected' : '' }}>
+                                    {{ $type }}
+                                </option>
                             @endforeach
                         </select>
                     </div>

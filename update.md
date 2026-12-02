@@ -267,7 +267,7 @@ rate has been configured.
 
 ## 6. Advanced Admin Reports
 
-**Route:** `/admin/reports`
+**Route:** `/management/reports`
 
 Create a dedicated reporting dashboard with date filters and
 export/print options.

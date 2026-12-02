@@ -10,8 +10,42 @@ use Illuminate\Http\Request;
 
 class AttendanceService
 {
+    /**
+     * Strict Office IP Verification Helper:
+     * - If the employee has at least 1 active Office IP assigned, their request IP MUST match one of them.
+     * - If the employee has 0 active Office IPs assigned, they are unrestricted (can check in/out from any IP).
+     */
+    private function verifyAllowedIp(Employee $employee, Request $request): array
+    {
+        $allowedIps = $employee->officeIps()
+            ->where('is_active', true)
+            ->pluck('ip_address')
+            ->map(fn($ip) => trim($ip))
+            ->toArray();
+
+        if (!empty($allowedIps)) {
+            // Get the REAL Public IP sent from the frontend, fallback to backend IP
+            $currentIp = trim($request->input('network_ip', $request->ip()));
+
+            if (!in_array($currentIp, $allowedIps, true)) {
+                return [
+                    'allowed' => false,
+                    'message' => "Access Denied: Your current network is not authorized. Please connect to an approved office network."
+                ];
+            }
+        }
+
+        return ['allowed' => true];
+    }
+
     public function processCheckIn(Employee $employee, Request $request)
     {
+        // 1. Strict Office IP Check
+        $ipCheck = $this->verifyAllowedIp($employee, $request);
+        if (!$ipCheck['allowed']) {
+            return ['success' => false, 'message' => $ipCheck['message']];
+        }
+
         $time = Carbon::now();
         $date = $time->format('Y-m-d');
 
@@ -37,6 +71,7 @@ class AttendanceService
         // Late calculation
         $shiftStartTime = Carbon::parse($date . ' ' . $shift->start_time);
         $lateThreshold = $shiftStartTime->copy()->addMinutes($shift->grace_period);
+
         $lateMinutes = 0;
         $status = 'Present';
 
@@ -64,6 +99,7 @@ class AttendanceService
     public function processBreakStart(Employee $employee)
     {
         $attendance = Attendance::where('employee_id', $employee->id)->where('attendance_date', Carbon::today()->format('Y-m-d'))->first();
+
         if (!$attendance || $attendance->check_out_time || $attendance->current_break_start) {
             return ['success' => false, 'message' => 'Invalid action.'];
         }
@@ -75,6 +111,7 @@ class AttendanceService
     public function processBreakEnd(Employee $employee)
     {
         $attendance = Attendance::where('employee_id', $employee->id)->where('attendance_date', Carbon::today()->format('Y-m-d'))->first();
+
         if (!$attendance || !$attendance->current_break_start) {
             return ['success' => false, 'message' => 'No active break found.'];
         }
@@ -91,10 +128,17 @@ class AttendanceService
 
     public function processCheckOut(Employee $employee, Request $request)
     {
+        // 1. Strict Office IP Check on Check-Out as well
+        $ipCheck = $this->verifyAllowedIp($employee, $request);
+        if (!$ipCheck['allowed']) {
+            return ['success' => false, 'message' => $ipCheck['message']];
+        }
+
         $time = Carbon::now();
         $date = $time->format('Y-m-d');
 
         $attendance = Attendance::where('employee_id', $employee->id)->where('attendance_date', $date)->first();
+
         if (!$attendance || !$attendance->check_in_time) {
             return ['success' => false, 'message' => 'No check-in record found for today.'];
         }
@@ -105,31 +149,30 @@ class AttendanceService
         $shift = $attendance->shift;
         $shiftEndTime = Carbon::parse($date . ' ' . $shift->end_time);
 
-        // 1. Calculate Early Logout
+        // 2. Calculate Early Logout
         $earlyLogoutMinutes = 0;
         if ($time->lessThan($shiftEndTime)) {
             $earlyLogoutMinutes = $time->diffInMinutes($shiftEndTime);
         }
 
-        // 2. Auto-close any active break
+        // 3. Auto-close any active break
         $totalBreak = $attendance->total_break_minutes;
         if ($attendance->current_break_start) {
             $totalBreak += Carbon::parse($attendance->current_break_start)->diffInMinutes($time);
         }
 
-        // 3. Calculate Net Working Hours
+        // 4. Calculate Net Working Hours
         $checkInTime = Carbon::parse($attendance->check_in_time);
         $grossMinutes = $checkInTime->diffInMinutes($time);
         $netMinutes = max(0, $grossMinutes - $totalBreak);
         $workedHours = round($netMinutes / 60, 2);
 
-        // 4. Half Day / Absent Status Recalculation
+        // 5. Half Day / Absent Status Recalculation
         $status = $attendance->status;
         if ($workedHours < $shift->working_hours) {
             if ($workedHours >= $shift->half_day_hours) {
                 $status = 'Half Day';
             } else {
-                // If they didn't even meet the half-day minimum
                 $status = 'Absent';
             }
         }
@@ -146,7 +189,7 @@ class AttendanceService
             'total_break_minutes'   => $totalBreak,
             'status'                => $status,
         ]);
-        
+
         return ['success' => true, 'message' => "Checked out successfully. Hours logged: {$workedHours}"];
     }
 }

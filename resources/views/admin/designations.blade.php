@@ -132,6 +132,7 @@
     const methodContainer = document.getElementById('methodContainer');
     const submitBtn = document.getElementById('submitBtn');
     const statusNotice = document.getElementById('statusNotice');
+    const updateDesignationUrl = "{{ route('admin.designations.update', '__ID__') }}";
 
     function openModal(mode, data = null) {
         modal.classList.remove('hidden');
@@ -151,7 +152,7 @@
         } else if (mode === 'edit') {
             modalTitle.textContent = 'Edit Designation';
             submitBtn.textContent = 'Update Designation';
-            form.action = `/admin/designations/${data.id}`;
+            form.action = `${updateDesignationUrl.replace('__ID__', data.id)}`;
             methodContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
             document.getElementById('designation_id').value = data.designation_id;
@@ -187,7 +188,7 @@
         }).then((result) => {
             if (result.isConfirmed) {
 
-                fetch(`/admin/designations/${id}/toggle-status`, {
+                fetch(`/management/designations/${id}/toggle-status`, {
                         method: 'PATCH',
                         headers: {
                             'Content-Type': 'application/json',

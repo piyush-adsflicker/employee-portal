@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EmployeeTimeline;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -23,21 +25,21 @@ class AuthController extends Controller
             'password' => 'required|min:6',
         ]);
 
-        if (Auth::guard('admin')->attempt($credentials)) {
+        if (Auth::guard('admin')->attempt($credentials, $request->boolean('remember'))) {
             $admin = Auth::guard('admin')->user();
 
             if (!$admin->is_active) {
                 Auth::guard('admin')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
-                return back()->with('error', 'Your administrative account has been suspended.');
+                return back()->with('error', 'Your account has been suspended.');
             }
 
             $request->session()->regenerate();
-            return redirect()->route('admin.dashboard')->with('success', 'Welcome back, ' . $admin->name . '!');
+            return redirect()->intended(route('admin.dashboard'))->with('success', 'Welcome back, ' . $admin->name . '!');
         }
 
-        return back()->with('error', 'Invalid credentials');
+        return back()->with('error', 'Invalid credentials')->onlyInput('email');
     }
 
     public function logout(Request $request)
@@ -58,21 +60,20 @@ class AuthController extends Controller
     public function loginEmp(Request $request)
     {
         $request->validate([
-            'emp_id' => ['required', 'string'],
+            'emp_id'   => ['required', 'string'],
             'password' => ['required'],
         ]);
 
         $credentials = [
-            'emp_id' => $request->emp_id,
+            'emp_id'   => $request->emp_id,
             'password' => $request->password,
         ];
 
-        // 1. Check if ID and Password match
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $employee = Auth::user();
 
-            // 2. Check if the account is active
-            if (!Auth::user()->is_active) {
-                // Account is suspended/inactive: Log them out immediately
+            // 1. Check if the account is active
+            if (!$employee->is_active) {
                 Auth::logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
@@ -80,7 +81,32 @@ class AuthController extends Controller
                 return back()->with('error', 'Your account is currently inactive or suspended. Please contact HR.')->onlyInput('emp_id');
             }
 
-            // Account is active: Proceed to dashboard
+            // 2. Check Tentative Joining Date / Pre-onboarding Status
+            $today = Carbon::today();
+            if ($employee->joining_date && $employee->joining_date->gt($today)) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return back()->with(
+                    'error',
+                    'Your profile is in Pre-onboarding. Portal access will unlock on your joining date (' . $employee->joining_date->format('d M, Y') . ').'
+                )->onlyInput('emp_id');
+            }
+
+            // 3. Auto-transition from 'Pre-onboarding' to 'Probation' on or after joining date
+            if ($employee->employment_type === 'Pre-onboarding') {
+                $employee->update(['employment_type' => 'Probation']);
+
+                EmployeeTimeline::create([
+                    'employee_id' => $employee->id,
+                    'event_type'  => 'Joining',
+                    'title'       => 'Onboarding Completed — Probation Started',
+                    'description' => 'Employee logged in on/after joining date and transitioned from Pre-onboarding to Probation.',
+                    'event_date'  => now(),
+                ]);
+            }
+
             $request->session()->regenerate();
             return redirect()->intended(route('employee.dashboard'));
         }

@@ -42,9 +42,29 @@
                                         @endif
                                     </div>
                                     <div>
-                                        <p class="font-bold text-slate-800">{{ $emp->emp_name }}</p>
-                                        <p class="text-xs text-slate-500">Joined:
-                                            {{ $emp->joining_date ? $emp->joining_date->format('M d, Y') : 'N/A' }}</p>
+                                        <div class="flex items-center gap-2">
+                                            <p class="font-bold text-slate-800">{{ $emp->emp_name }}</p>
+                                            @php
+                                                $empTypeBadge = 'bg-slate-100 text-slate-600';
+                                                if ($emp->employment_type === 'Pre-onboarding') {
+                                                    $empTypeBadge =
+                                                        'bg-amber-50 text-amber-700 border border-amber-200';
+                                                } elseif ($emp->employment_type === 'Probation') {
+                                                    $empTypeBadge = 'bg-blue-50 text-blue-700 border border-blue-200';
+                                                } elseif ($emp->employment_type === 'Full-Time') {
+                                                    $empTypeBadge =
+                                                        'bg-emerald-50 text-emerald-700 border border-emerald-200';
+                                                }
+                                            @endphp
+                                            <span
+                                                class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ $empTypeBadge }}">
+                                                {{ $emp->employment_type }}
+                                            </span>
+                                        </div>
+                                        <p class="text-xs text-slate-500">
+                                            {{ $emp->employment_type === 'Pre-onboarding' ? 'Tentative Joining:' : 'Joined:' }}
+                                            {{ $emp->joining_date ? $emp->joining_date->format('M d, Y') : 'N/A' }}
+                                        </p>
                                     </div>
                                 </div>
                             </td>

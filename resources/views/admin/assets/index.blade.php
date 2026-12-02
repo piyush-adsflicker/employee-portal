@@ -259,6 +259,7 @@
         const assetForm = document.getElementById('assetForm');
         const assetMethod = document.getElementById('assetMethodContainer');
         const assetTitle = document.getElementById('assetModalTitle');
+        const updateAssetUrl = "{{ route('admin.assets.update', '__ID__') }}";
 
         function openAssetModal(mode, data = null) {
             assetModal.classList.remove('hidden');
@@ -269,7 +270,7 @@
                 assetForm.reset();
             } else {
                 assetTitle.textContent = 'Edit Asset: ' + data.asset_code;
-                assetForm.action = `/admin/assets/${data.id}`;
+                assetForm.action = `${updateAssetUrl.replace('__ID__', data.id)}`;
                 assetMethod.innerHTML = '<input type="hidden" name="_method" value="PUT">';
                 document.getElementById('asset_code').value = data.asset_code;
                 document.getElementById('asset_name').value = data.asset_name;

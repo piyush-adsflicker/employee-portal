@@ -12,8 +12,18 @@ class ProfileController extends Controller
 {
     public function index()
     {
-        // Eager load the new relational data
-        $employee = Auth::user()->load(['department', 'designation', 'shift', 'educations', 'experiences']);
+        // Eager load relational profile and reporting hierarchy data
+        $employee = Auth::user()->load([
+            'department',
+            'designation',
+            'shift',
+            'educations',
+            'experiences',
+            'reportingManager.designation',
+            'reportingManager.department',
+            'teamMembers.designation',
+            'teamMembers.department',
+        ]);
         return view('employee.profile', compact('employee'));
     }
 

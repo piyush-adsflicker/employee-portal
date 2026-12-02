@@ -249,6 +249,7 @@
         const methodContainer = document.getElementById('methodContainer');
         const modalTitle = document.getElementById('modalTitle');
         const submitBtn = document.getElementById('submitBtn');
+        const updateFileUrl = "{{ route('admin.organization.files.update', '__ID__') }}";
 
         function openModal(mode, data = null, deptIds = [], desigIds = []) {
             modal.classList.remove('hidden');
@@ -280,7 +281,7 @@
             } else if (mode === 'edit') {
                 modalTitle.textContent = 'Edit File Settings';
                 submitBtn.innerHTML = '<i class="fa-solid fa-save"></i> Save Changes';
-                form.action = `/admin/organization-files/${data.id}`;
+                form.action = `${updateFileUrl.replace('__ID__', data.id)}`;
                 methodContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
                 document.getElementById('title').value = data.title;

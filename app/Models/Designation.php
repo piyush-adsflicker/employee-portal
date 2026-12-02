@@ -13,4 +13,9 @@ class Designation extends Model
         'designation_name',
         'is_active'
     ];
+
+    public function employees()
+    {
+        return $this->hasMany(Employee::class);
+    }
 }

@@ -49,7 +49,8 @@
                                     class="w-full px-3 py-2.5 bg-slate-100 border border-slate-200 text-slate-500 rounded-lg cursor-not-allowed text-sm">
                             </div>
                             <div>
-                                <label class="block text-slate-700 text-sm font-semibold mb-2">Joining Date</label>
+                                <label class="block text-slate-700 text-sm font-semibold mb-2">Joining / Tentative Joining
+                                    Date</label>
                                 <input type="date" name="joining_date"
                                     value="{{ old('joining_date', $employee->joining_date ? $employee->joining_date->format('Y-m-d') : '') }}"
                                     class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
@@ -136,7 +137,39 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="pt-4 border-t border-slate-100">
+                        <!-- Reporting Manager -->
+                        <div>
+                            <label class="block text-slate-700 text-sm font-semibold mb-2">Reporting Manager</label>
+                            @if ($hasTeamMembers || $isTeamScopedManager)
+                                <input type="hidden" name="reporting_manager_id" value="">
+                                <div
+                                    class="w-full px-3 py-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-amber-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-users-gear shrink-0"></i>
+                                    <span>
+                                        @if ($hasTeamMembers)
+                                            Active Reporting Manager ({{ $teamMembersCount }} team members). Reassign their
+                                            team members first to move them under another manager.
+                                        @else
+                                            Linked to a Team-Only Manager account. Change their role scope first to assign
+                                            them a Reporting Manager.
+                                        @endif
+                                    </span>
+                                </div>
+                            @else
+                                <select name="reporting_manager_id"
+                                    class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 text-sm">
+                                    <option value="">-- None (Top Level / Independent) --</option>
+                                    @foreach ($managers as $mgr)
+                                        <option value="{{ $mgr->id }}"
+                                            {{ old('reporting_manager_id', $employee->reporting_manager_id) == $mgr->id ? 'selected' : '' }}>
+                                            {{ $mgr->emp_name }} ({{ $mgr->emp_id }}) —
+                                            {{ $mgr->designation->designation_name ?? 'Staff' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @endif
+                        </div>
+                        <div class="pt-3 border-t border-slate-100">
                             <label class="block text-slate-700 text-sm font-semibold mb-1">Change Password</label>
                             <p class="text-[11px] text-slate-500 mb-2">Leave blank if you do not want to change the current
                                 password.</p>
@@ -166,10 +199,11 @@
                         <label class="block text-slate-700 text-sm font-semibold mb-2">Employment Type *</label>
                         <select name="employment_type"
                             class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
-                            @foreach (['Full-Time', 'Probation', 'Intern', 'Contract'] as $type)
+                            @foreach (['Pre-onboarding', 'Probation', 'Full-Time', 'Intern', 'Contract'] as $type)
                                 <option value="{{ $type }}"
-                                    {{ old('employment_type', $employee->employment_type) == $type ? 'selected' : '' }}>
-                                    {{ $type }}</option>
+                                    {{ old('employment_type', $employee->employment_type ?? 'Probation') == $type ? 'selected' : '' }}>
+                                    {{ $type }}
+                                </option>
                             @endforeach
                         </select>
                     </div>

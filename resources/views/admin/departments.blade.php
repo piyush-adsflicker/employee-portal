@@ -144,6 +144,7 @@
     const modalTitle = document.getElementById('modalTitle');
     const methodContainer = document.getElementById('methodContainer');
     const submitBtn = document.getElementById('submitBtn');
+    const updateDeptUrl = "{{ route('admin.departments.update', '__ID__') }}";
 
     function openModal(mode, data = null) {
         // Show modal with animation
@@ -168,7 +169,7 @@
             submitBtn.textContent = 'Update Department';
 
             // Set action to update route dynamically
-            form.action = `/admin/departments/${data.id}`;
+            form.action = `${updateDeptUrl.replace('__ID__', data.id)}`;
 
             methodContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
 
@@ -210,7 +211,7 @@
         }).then((result) => {
             if (result.isConfirmed) {
 
-                fetch(`/admin/departments/${id}/toggle-status`, {
+                fetch(`/management/departments/${id}/toggle-status`, {
                         method: 'PATCH',
                         headers: {
                             'Content-Type': 'application/json',

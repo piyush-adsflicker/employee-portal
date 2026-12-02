@@ -177,7 +177,8 @@
                                         @elseif($claim->status === 'Approved')
                                             <span
                                                 class="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-full text-[10px] font-bold uppercase">Approved
-                                                (Unpaid)</span>
+                                                (Unpaid)
+                                            </span>
                                         @elseif($claim->status === 'Reimbursed')
                                             <span
                                                 class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-bold uppercase">Reimbursed</span>
@@ -356,6 +357,9 @@
     </div>
 
     <script>
+        const updateTravelUrl = "{{ route('admin.travel-requests.update', '__ID__') }}";
+        const updateExpenseUrl = "{{ route('admin.expense-claims.update', '__ID__') }}";
+
         function switchTab(tab) {
             document.querySelectorAll('.module-content').forEach(el => el.classList.add('hidden'));
             document.querySelectorAll('.module-tab').forEach(el => {
@@ -381,7 +385,7 @@
 
             document.getElementById('t_status').value = data.status;
             document.getElementById('t_remark').value = data.admin_remark || '';
-            document.getElementById('travelForm').action = `/admin/travel-requests/${data.id}`;
+            document.getElementById('travelForm').action = updateTravelUrl.replace('__ID__', data.id);
 
             const modal = document.getElementById('processTravelModal');
             const content = document.getElementById('travelModalContent');
@@ -401,7 +405,7 @@
             document.getElementById('e_status').value = data.status;
             document.getElementById('e_remark').value = data.admin_remark || '';
             document.getElementById('e_payment_ref').value = data.payment_reference || '';
-            document.getElementById('expenseForm').action = `/admin/expense-claims/${data.id}`;
+            document.getElementById('expenseForm').action = updateExpenseUrl.replace('__ID__', data.id);
 
             togglePaymentRef();
 

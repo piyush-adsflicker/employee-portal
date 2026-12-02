@@ -197,6 +197,7 @@
         const form = document.getElementById('processForm');
         const fileContainer = document.getElementById('fileUploadContainer');
         const fileInput = document.getElementById('document_file');
+        const updateHrLetterUrl = "{{ route('admin.hr-letters.update', '__ID__') }}";
 
         function openProcessModal(reqData, empName) {
             modal.classList.remove('hidden');
@@ -206,7 +207,7 @@
             }, 10);
 
             // Set Form Action Route
-            form.action = `/admin/hr-letters/${reqData.id}`;
+            form.action = updateHrLetterUrl.replace('__ID__', reqData.id);
 
             // Populate Read-Only Display
             document.getElementById('modalEmpName').textContent = empName;

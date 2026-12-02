@@ -11,6 +11,7 @@
                 $adminUser->hasPermission('employees') ||
                 $adminUser->hasPermission('assets') ||
                 $adminUser->hasPermission('organization_files') ||
+                $adminUser->hasPermission('payroll') ||
                 $adminUser->hasPermission('hr_letters') ||
                 $adminUser->hasPermission('travel_expenses'));
         $hasAttendanceSection =
@@ -48,6 +49,16 @@
                 $portalIcon = 'fa-id-card-clip';
             }
         }
+
+        $primaryAdmin =
+            \App\Models\Admin::where('role_type', 'Super Admin')
+                ->where(function ($q) {
+                    $q->whereNotNull('company_name')->orWhereNotNull('company_logo');
+                })
+                ->first() ?? \App\Models\Admin::where('role_type', 'Super Admin')->first();
+
+        $displayCompanyName = $primaryAdmin->company_name ?? $portalBrand;
+        $displayCompanyLogo = $primaryAdmin->company_logo ?? null;
     @endphp
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -86,10 +97,18 @@
 
         <div class="h-16 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-950/50">
             <div class="flex items-center">
-                <div class="w-8 h-8 bg-indigo-500 rounded flex items-center justify-center mr-3 shrink-0">
-                    <i class="fa-solid {{ $portalIcon }} text-white text-sm"></i>
-                </div>
-                <h1 class="text-lg font-bold text-white tracking-wide truncate">{{ $portalBrand }}</h1>
+                @if ($displayCompanyLogo)
+                    <div
+                        class="w-8 h-8 rounded flex items-center justify-center mr-3 shrink-0 overflow-hidden bg-white p-0.5">
+                        <img src="{{ asset($displayCompanyLogo) }}" alt="Logo" class="w-full h-full object-contain">
+                    </div>
+                @else
+                    <div class="w-8 h-8 bg-indigo-500 rounded flex items-center justify-center mr-3 shrink-0">
+                        <i class="fa-solid {{ $portalIcon }} text-white text-sm"></i>
+                    </div>
+                @endif
+                <h1 class="text-lg font-bold text-white tracking-wide truncate" title="{{ $displayCompanyName }}">
+                    {{ $displayCompanyName }}</h1>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-white transition-colors">
                 <i class="fa-solid fa-xmark text-xl"></i>
@@ -104,14 +123,37 @@
                 <span class="font-medium">Dashboard</span>
             </a>
 
-            @if ($hasRoleSection)
+            @if ($adminUser->hasPermission('roles') || $adminUser->hasPermission('audit_logs'))
                 <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2 px-2">Access Control
                 </div>
-                <a href="{{ route('admin.roles.index') }}"
-                    class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.roles.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+
+                @if ($adminUser->hasPermission('roles'))
+                    <a href="{{ route('admin.roles.index') }}"
+                        class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.roles.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+                        <i
+                            class="fa-solid fa-user-shield text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                        <span class="font-medium">Roles & Sub-Admins</span>
+                    </a>
+                @endif
+
+                @if ($adminUser->hasPermission('audit_logs'))
+                    <a href="{{ route('admin.audit-logs.index') }}"
+                        class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.audit-logs.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+                        <i
+                            class="fa-solid fa-clipboard-list text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                        <span class="font-medium">Audit Logs</span>
+                    </a>
+                @endif
+            @endif
+
+            @if ($adminUser->hasPermission('reports'))
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2 px-2">Analytics
+                </div>
+                <a href="{{ route('admin.reports.index') }}"
+                    class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.reports.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
                     <i
-                        class="fa-solid fa-user-shield text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
-                    <span class="font-medium">Roles & Sub-Admins</span>
+                        class="fa-solid fa-chart-pie text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                    <span class="font-medium">Reports Hub</span>
                 </a>
             @endif
 
@@ -144,6 +186,12 @@
                             class="fa-solid fa-users text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
                         <span class="font-medium">Employees</span>
                     </a>
+                    <a href="{{ route('admin.teams.index') }}"
+                        class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.teams.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+                        <i
+                            class="fa-solid fa-sitemap text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                        <span class="font-medium">Teams & Reporting</span>
+                    </a>
                 @endif
 
                 @if ($adminUser->hasPermission('assets'))
@@ -165,7 +213,7 @@
                 @endif
 
                 @if ($adminUser->hasPermission('payroll'))
-                    <a href="{{ route('admin.payroll.structures') }}"
+                    <a href="{{ route('admin.payroll.payslips') }}"
                         class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.payroll.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
                         <i
                             class="fa-solid fa-file-invoice-dollar text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
@@ -215,12 +263,41 @@
                 @endif
 
                 @if ($adminUser->hasPermission('attendance'))
+                    @php
+                        $pendingRegQuery = \App\Models\AttendanceRegularization::where('status', 'Pending');
+                        $adminUser->applyEmployeeScope($pendingRegQuery, 'employee_id');
+                        $pendingRegCount = $pendingRegQuery->count();
+                    @endphp
+
                     <a href="{{ route('admin.attendance.index') }}"
-                        class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.attendance.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+                        class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.attendance.*') && !request()->routeIs('admin.attendance.regularizations.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
                         <i
                             class="fa-solid fa-calendar-check text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
                         <span class="font-medium">Daily Attendance</span>
                     </a>
+
+                    <a href="{{ route('admin.attendance.regularizations.index') }}"
+                        class="flex items-center justify-between gap-2 px-3 py-2.5 {{ request()->routeIs('admin.attendance.regularizations.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i
+                                class="fa-solid fa-user-clock text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                            <span class="font-medium">Regularizations</span>
+                        </div>
+                        @if ($pendingRegCount > 0)
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">
+                                {{ $pendingRegCount }}
+                            </span>
+                        @endif
+                    </a>
+
+                    @if (!$adminUser->isTeamScoped())
+                        <a href="{{ route('admin.office-ips.index') }}"
+                            class="flex items-center gap-3 px-3 py-2.5 {{ request()->routeIs('admin.office-ips.*') ? 'bg-indigo-600/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white' }} rounded-lg group transition-colors">
+                            <i
+                                class="fa-solid fa-network-wired text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                            <span class="font-medium">Office IP Control</span>
+                        </a>
+                    @endif
                 @endif
             @endif
 
@@ -269,10 +346,16 @@
                         <span class="text-xs text-indigo-600 font-semibold">{{ $roleLabel }}</span>
                     </div>
                     <a href="{{ route('admin.profile') }}">
-                        <div
-                            class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-bold border border-indigo-200 shrink-0">
-                            {{ substr($adminUser->name ?? 'U', 0, 1) }}
-                        </div>
+                        @if ($displayCompanyLogo)
+                            <img src="{{ asset($displayCompanyLogo) }}" title="{{ $displayCompanyLogo }}"
+                                alt="{{ $displayCompanyName }}"
+                                class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-bold border border-indigo-200 shrink-0">
+                        @else
+                            <div
+                                class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center font-bold border border-indigo-200 shrink-0">
+                                {{ substr($adminUser->name ?? 'U', 0, 1) }}
+                            </div>
+                        @endif
                     </a>
 
                     <form id="logout-form" action="{{ route('admin.logout') }}" method="POST"
@@ -300,7 +383,7 @@
                 title: 'Success!',
                 text: "{{ session('success') }}",
                 confirmButtonColor: '#4f46e5',
-                timer: 3000,
+                timer: 4000,
                 timerProgressBar: true,
                 customClass: {
                     popup: 'rounded-2xl'

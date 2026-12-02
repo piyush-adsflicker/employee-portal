@@ -19,7 +19,8 @@
             <!-- Interactive Legend -->
             <div class="flex flex-wrap gap-4 mb-6 pb-4 border-b border-slate-100 text-xs font-bold uppercase tracking-wider">
                 <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-teal-600"></span> Present</div>
-                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-amber-500"></span> Late</div>
+                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-[#e78b22]"></span> Late</div>
+                <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-[#f59e0b]"></span> Half Day</div>
                 <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-red-500"></span> Absent</div>
                 <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-blue-500"></span> Leave</div>
                 <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-md bg-violet-500"></span> Holiday</div>

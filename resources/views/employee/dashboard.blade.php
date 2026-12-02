@@ -140,8 +140,10 @@
                             @csrf
                             <input type="hidden" name="location" id="checkin_location" value="">
                             <input type="hidden" name="coordinates" id="checkin_coordinates" value="">
+                            <input type="hidden" name="network_ip" id="checkin_ip" value="">
+
                             <button type="button"
-                                onclick="submitWithLocation('checkin-form', 'checkin_location', 'checkin_coordinates')"
+                                onclick="submitWithLocation('checkin-form', 'checkin_location', 'checkin_coordinates', 'checkin_ip')"
                                 class="group relative px-8 py-4 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-2xl shadow-lg shadow-teal-500/30 transition-all flex items-center gap-3 hover:-translate-y-1">
                                 <i class="fa-solid fa-location-dot relative z-10"></i>
                                 <span class="text-lg relative z-10">Check In Now</span>
@@ -165,6 +167,8 @@
                                 @csrf
                                 <input type="hidden" name="location" id="checkout_location" value="">
                                 <input type="hidden" name="coordinates" id="checkout_coordinates" value="">
+                                <input type="hidden" name="network_ip" id="checkout_ip" value="">
+
                                 <button type="button" onclick="confirmCheckOut()"
                                     class="px-6 py-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-2xl shadow-lg transition-all flex items-center gap-2 hover:-translate-y-1">
                                     <i class="fa-solid fa-right-from-bracket"></i> Check Out
@@ -218,7 +222,6 @@
 
             <!-- Side Widgets -->
             <div class="space-y-5">
-                <!-- Shift Information Panel -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
                         <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i
@@ -343,8 +346,7 @@
             setInterval(updateTimer, 1000);
         @endif
 
-        // Silent Geolocation & Smart Error Handling
-        function submitWithLocation(formId, locationInputId, coordsInputId) {
+        function submitWithLocation(formId, locationInputId, coordsInputId, ipInputId) {
             if (navigator.geolocation) {
                 Swal.fire({
                     title: 'Please wait...',
@@ -361,44 +363,42 @@
                             const lng = position.coords.longitude;
                             const exactCoords = lat + ',' + lng;
                             let addressText = 'Coordinates Only';
+                            let publicIp = '';
 
                             try {
+                                const ipResponse = await fetch('https://api64.ipify.org?format=json');
+                                const ipData = await ipResponse.json();
+                                publicIp = ipData.ip;
+
                                 const response = await fetch(
                                     `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`
-                                    );
+                                );
                                 const data = await response.json();
                                 let locality = data.locality || '';
                                 let city = data.city || '';
                                 let addressParts = [];
                                 if (locality) addressParts.push(locality);
                                 if (city && city !== locality) addressParts.push(city);
-                                if (addressParts.length > 0) {
-                                    addressText = addressParts.join(', ');
-                                }
+                                if (addressParts.length > 0) addressText = addressParts.join(', ');
+
                             } catch (error) {
                                 console.error("Data fetch failed");
                             }
 
                             document.getElementById(locationInputId).value = addressText;
                             document.getElementById(coordsInputId).value = exactCoords;
+                            document.getElementById(ipInputId).value = publicIp;
+
                             Swal.close();
                             document.getElementById(formId).submit();
                         },
                         function(error) {
-                            // SMART ERROR HANDLING
                             let errorMsg = 'Please allow location permissions to mark attendance.';
                             if (error.code === 1) errorMsg =
                                 'You denied location permissions. Please click the site settings icon (lock icon) in your URL bar and allow Location.';
                             if (error.code === 2) errorMsg =
                                 'Your device cannot determine its location (No GPS or Network).';
                             if (error.code === 3) errorMsg = 'Location request timed out.';
-
-                            // Check if they are trying to access via HTTP network IP (e.g. 192.168.x.x)
-                            if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
-                                errorMsg +=
-                                    ' Note: Browsers strictly block GPS location if you access the portal over HTTP on a local network. Use HTTPS or localhost.';
-                            }
-
                             Swal.fire('Action Denied', errorMsg, 'error');
                         }, {
                             enableHighAccuracy: true,
@@ -427,7 +427,7 @@
                 }
             }).then((result) => {
                 if (result.isConfirmed) submitWithLocation('checkout-form', 'checkout_location',
-                    'checkout_coordinates');
+                    'checkout_coordinates', 'checkout_ip');
             });
         }
     </script>

@@ -3,17 +3,17 @@
 @section('header_title', 'Employee Attendance Log')
 
 @section('content')
-    <div class="space-y-4">
+    <div class="space-y-3">
         <div class="flex items-center justify-between">
             <div>
                 <h3 class="text-xl font-bold text-slate-800">Attendance Log</h3>
-                <p class="text-sm text-slate-500 mt-1">Monitor, filter, and review organization-wide employee attendance.</p>
+                <p class="text-sm text-slate-500 mt-1">Monitor, filter and review Employee's attendance.</p>
             </div>
         </div>
 
         <!-- Overview Stats Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-            <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Total Records</p>
                     <h4 class="text-2xl font-bold text-slate-800">{{ $stats['total'] }}</h4>
@@ -21,7 +21,7 @@
                 <div class="w-10 h-10 bg-slate-50 text-slate-400 rounded-lg flex items-center justify-center"><i
                         class="fa-solid fa-users"></i></div>
             </div>
-            <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Present</p>
                     <h4 class="text-2xl font-bold text-emerald-600">{{ $stats['present'] }}</h4>
@@ -29,7 +29,7 @@
                 <div class="w-10 h-10 bg-emerald-50 text-emerald-500 rounded-lg flex items-center justify-center"><i
                         class="fa-solid fa-user-check"></i></div>
             </div>
-            <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Late</p>
                     <h4 class="text-2xl font-bold text-amber-500">{{ $stats['late'] }}</h4>
@@ -37,7 +37,7 @@
                 <div class="w-10 h-10 bg-amber-50 text-amber-500 rounded-lg flex items-center justify-center"><i
                         class="fa-solid fa-user-clock"></i></div>
             </div>
-            <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Absent</p>
                     <h4 class="text-2xl font-bold text-red-500">{{ $stats['absent'] }}</h4>
@@ -45,7 +45,7 @@
                 <div class="w-10 h-10 bg-red-50 text-red-500 rounded-lg flex items-center justify-center"><i
                         class="fa-solid fa-user-xmark"></i></div>
             </div>
-            <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between">
                 <div>
                     <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">On Leave</p>
                     <h4 class="text-2xl font-bold text-blue-500">{{ $stats['leave'] }}</h4>
@@ -58,7 +58,7 @@
         <!-- Advanced Filter Form -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-3">
             <form action="{{ route('admin.attendance.index') }}" method="GET">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-3">
                     <!-- From Date -->
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">From Date</label>
@@ -113,7 +113,7 @@
                             <option value="Leave" {{ request('status') == 'Leave' ? 'selected' : '' }}>On Leave</option>
                         </select>
                     </div>
-                    <div class="md:col-span-2 lg:col-span-3 flex items-end justify-end gap-3 pt-4 lg:pt-0">
+                    <div class="md:col-span-3 lg:col-span-5 flex items-end justify-end gap-3 pt-4 lg:pt-0">
                         <a href="{{ route('admin.attendance.index') }}"
                             class="px-5 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg font-medium hover:bg-slate-50 transition-colors text-sm">
                             Reset Filters

@@ -11,6 +11,16 @@
                 <i class="fa-solid fa-arrow-left"></i> Back to Directory
             </a>
             <div class="flex flex-wrap gap-2">
+                @if (in_array($employee->employment_type, ['Pre-onboarding', 'Probation']))
+                    <form id="confirm-emp-form" action="{{ route('admin.employees.confirm', $employee->id) }}" method="POST"
+                        class="inline">
+                        @csrf
+                        <button type="button" onclick="confirmProbationApproval()"
+                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-2 shadow-sm text-sm transition-colors">
+                            <i class="fa-solid fa-user-check"></i> Confirm Employee & Assign Leaves
+                        </button>
+                    </form>
+                @endif
                 <a href="{{ route('admin.employees.attendance', $employee->id) }}"
                     class="px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-700 rounded-xl font-semibold flex items-center gap-2 text-sm">
                     <i class="fa-solid fa-calendar-days"></i> Attendance Calendar
@@ -121,6 +131,28 @@
                         <div class="flex justify-between"><span class="text-slate-500">Assigned Shift</span><span
                                 class="font-bold text-slate-800">{{ $employee->shift->shift_name ?? 'Unassigned' }}</span>
                         </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-slate-500">Reporting Manager</span>
+                            @if ($employee->reportingManager)
+                                <a href="{{ route('admin.employees.show', $employee->reportingManager->id) }}"
+                                    class="font-bold text-indigo-600 hover:underline">
+                                    {{ $employee->reportingManager->emp_name }}
+                                    ({{ $employee->reportingManager->emp_id }})
+                                </a>
+                            @else
+                                <span class="font-semibold text-slate-400">Independent / Top Level</span>
+                            @endif
+                        </div>
+                        @if ($employee->adminAccount)
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-500">Portal Access</span>
+                                <span
+                                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                                    {{ $employee->adminAccount->role_type }}
+                                    ({{ $employee->adminAccount->isTeamScoped() ? 'Team Only' : 'Org-Wide' }})
+                                </span>
+                            </div>
+                        @endif
                         <div class="pt-2 border-t border-slate-100">
                             <p class="text-xs font-bold text-slate-400 uppercase mb-1.5">Skills & Competencies</p>
                             @if ($employee->skills)
@@ -196,6 +228,43 @@
                     </div>
                 </div>
             </div>
+
+            @if ($employee->teamMembers->isNotEmpty())
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-sitemap text-indigo-600"></i> Assigned Team Members
+                        </h3>
+                        <span
+                            class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                            {{ $employee->teamMembers->count() }} Direct Reportees
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-64 overflow-y-auto pr-1">
+                        @foreach ($employee->teamMembers as $member)
+                            <a href="{{ route('admin.employees.show', $member->id) }}"
+                                class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/50 border border-slate-200 transition-colors">
+                                <div
+                                    class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden">
+                                    @if ($member->profile_photo)
+                                        <img src="{{ asset($member->profile_photo) }}"
+                                            class="w-full h-full object-cover">
+                                    @else
+                                        {{ strtoupper(substr($member->emp_name, 0, 1)) }}
+                                    @endif
+                                </div>
+                                <div class="overflow-hidden">
+                                    <p class="font-bold text-slate-800 text-xs truncate">{{ $member->emp_name }}</p>
+                                    <p class="text-[11px] text-slate-500 truncate">
+                                        {{ $member->designation->designation_name ?? 'Staff' }} &bull;
+                                        {{ $member->emp_id }}
+                                    </p>
+                                </div>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
                 <!-- Education History List -->
@@ -373,7 +442,8 @@
                         </div>
                         <p class="text-xs font-mono font-bold text-slate-500">{{ $asset->asset_code }}</p>
                         <p class="text-xs text-slate-500">Serial: {{ $asset->serial_number ?: 'N/A' }} &bull; Condition:
-                            <strong>{{ $asset->condition }}</strong></p>
+                            <strong>{{ $asset->condition }}</strong>
+                        </p>
                     </div>
                 @empty
                     <div class="col-span-3 text-center py-8">
@@ -399,9 +469,14 @@
                         <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Document Type *</label>
                         <select name="document_type" required
                             class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg">
+                            <option value="PAN Card">PAN Card</option>
+                            <option value="Aadhaar Card">Aadhaar Card</option>
+                            <option value="Bank Proof / Cancelled Cheque">Bank Proof / Cancelled Cheque</option>
+                            <option value="Educational Certificate">Educational Certificate</option>
+                            <option value="Previous Experience Letter">Previous Experience Letter</option>
                             <option value="Offer Letter">Offer Letter</option>
                             <option value="Appointment Letter">Appointment Letter</option>
-                            <option value="KYC / ID Proof">KYC / ID Proof</option>
+                            <option value="Other KYC Document">Other KYC Document</option>
                         </select>
                     </div>
                     <div>
@@ -544,6 +619,27 @@
             lbox.classList.add('opacity-0');
             img.classList.add('scale-95');
             setTimeout(() => lbox.classList.add('hidden'), 300);
+        }
+
+        function confirmProbationApproval() {
+            Swal.fire({
+                title: 'Confirm Employee?',
+                text: "This will end their probation, mark them as Confirmed (Full-Time) and automatically assign prorated leave balances to them.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#059669',
+                cancelButtonColor: '#94a3b8',
+                confirmButtonText: 'Yes, Confirm & Assign Leaves',
+                customClass: {
+                    popup: 'rounded-2xl',
+                    confirmButton: 'rounded-lg px-4 py-2 font-bold',
+                    cancelButton: 'rounded-lg px-4 py-2 font-bold'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('confirm-emp-form').submit();
+                }
+            });
         }
     </script>
 @endsection

@@ -13,4 +13,9 @@ class Department extends Model
         'dept_name',
         'is_active',
     ];
+
+    public function employees()
+    {
+        return $this->hasMany(Employee::class);
+    }
 }

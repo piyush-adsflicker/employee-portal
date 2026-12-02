@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\AttendanceRegularization;
 use App\Models\Holiday;
+use App\Models\Payslip;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -31,8 +33,22 @@ class AttendanceController extends Controller
         $absentCount = (clone $query)->where('status', 'Absent')->count();
         $leaveCount = (clone $query)->where('status', 'Leave')->count();
 
+        $pendingRegDates = AttendanceRegularization::where('employee_id', $employee->id)
+            ->where('status', 'Pending')
+            ->pluck('attendance_date')
+            ->map(fn($d) => $d->format('Y-m-d'))
+            ->toArray();
+
+        $lockedPayrollMonths = Payslip::where('employee_id', $employee->id)
+            ->get()
+            ->map(fn($p) => $p->year . '-' . str_pad($p->month, 2, '0', STR_PAD_LEFT))
+            ->toArray();
+
+        $defaultShiftIn  = $employee->shift ? \Carbon\Carbon::parse($employee->shift->start_time)->format('H:i') : '09:00';
+        $defaultShiftOut = $employee->shift ? \Carbon\Carbon::parse($employee->shift->end_time)->format('H:i') : '18:00';
+
         // Fetch paginated attendance records
-        $attendances = $query->orderBy('attendance_date', 'desc')->paginate(30)->withQueryString();
+        $attendances = $query->orderBy('attendance_date', 'desc')->paginate(20)->withQueryString();
 
         return view('employee.attendance-history', compact(
             'attendances',
@@ -40,6 +56,10 @@ class AttendanceController extends Controller
             'lateCount',
             'absentCount',
             'leaveCount',
+            'pendingRegDates',
+            'lockedPayrollMonths',
+            'defaultShiftIn',
+            'defaultShiftOut',
             'fromDate',
             'toDate'
         ));
@@ -68,7 +88,8 @@ class AttendanceController extends Controller
         foreach ($calendarAttendances as $att) {
             $color = '#94a3b8'; // Default slate
             if ($att->status == 'Present') $color = '#0d9488'; // Teal
-            if ($att->status == 'Late') $color = '#f59e0b'; // Amber
+            if ($att->status == 'Late') $color = '#e78b22'; // Orange
+            if ($att->status == 'Half Day') $color = '#f59e0b'; // Amber
             if ($att->status == 'Absent') $color = '#ef4444'; // Red
             if ($att->status == 'Leave') $color = '#3b82f6'; // Blue
 
@@ -112,9 +133,9 @@ class AttendanceController extends Controller
             $calendarEvents[] = [
                 'title' => 'Weekly Off',
                 'start' => $currentSunday->format('Y-m-d'),
-                'backgroundColor' => '#f1f5f9', 
-                'borderColor' => '#e2e8f0',     
-                'textColor' => '#64748b',       
+                'backgroundColor' => '#f1f5f9',
+                'borderColor' => '#e2e8f0',
+                'textColor' => '#64748b',
                 'extendedProps' => [
                     'type' => 'holiday',
                     'description' => 'Standard Weekly Off (Sunday)'

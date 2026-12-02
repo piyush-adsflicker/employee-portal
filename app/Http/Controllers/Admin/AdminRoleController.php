@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\Department;
+use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -27,67 +28,129 @@ class AdminRoleController extends Controller
             'attendance'         => ['label' => 'Daily Attendance', 'icon' => 'fa-calendar-check', 'desc' => 'View attendance logs and perform manual time corrections'],
             'leaves'             => ['label' => 'Leave Management', 'icon' => 'fa-scale-balanced', 'desc' => 'Approve leave requests and allocate employee leave balances'],
             'payroll'            => ['label' => 'Payroll & Compensation', 'icon' => 'fa-file-invoice-dollar', 'desc' => 'Configure salary structures, allowances, and generate payslips'],
+            'reports'            => ['label' => 'Analytics & Reports', 'icon' => 'fa-chart-pie', 'desc' => 'Access standardized reporting and workforce analytics'],
+            'audit_logs'         => ['label' => 'System Audit Logs', 'icon' => 'fa-clipboard-list', 'desc' => 'Track all actions, edits, approvals, and deletions across HR and Managers'],
         ];
     }
 
     public function index()
     {
-        $admins = Admin::with('department')->latest()->get();
+        $admins = Admin::with(['department', 'employee.department'])
+            ->where('role_type', '!=', 'Super Admin')
+            ->latest()
+            ->get();
+
         $departments = Department::where('is_active', true)->orderBy('dept_name')->get();
         $modules = self::availableModules();
 
-        return view('admin.roles', compact('admins', 'departments', 'modules'));
+        $excludedEmpIds = Admin::where(function ($q) {
+            $q->where('role_type', 'Super Admin')
+                ->orWhere('id', Auth::guard('admin')->id());
+        })
+            ->whereNotNull('employee_id')
+            ->pluck('employee_id')
+            ->toArray();
+
+        $employees = Employee::with(['department', 'designation'])
+            ->where('is_active', true)
+            ->when(!empty($excludedEmpIds), fn($q) => $q->whereNotIn('id', $excludedEmpIds))
+            ->orderBy('emp_name')
+            ->get();
+
+        $linkedEmployeeMap = Admin::whereNotNull('employee_id')
+            ->pluck('id', 'employee_id')
+            ->toArray();
+
+        return view('admin.roles', compact('admins', 'departments', 'modules', 'employees', 'linkedEmployeeMap'));
     }
 
     public function store(Request $request)
     {
         $request->validate([
             'name'             => 'required|string|max:255',
-            'email'            => 'required|email|max:255|unique:admins,email',
+            'email'            => 'required|email|unique:admins,email',
             'password'         => 'required|string|min:8',
-            'role_type'        => 'required|in:Super Admin,HR,Manager,Sub-Admin,Custom',
-            'custom_role_name' => 'required_if:role_type,Custom|nullable|string|max:100',
+            'role_type'        => 'required|in:HR,Manager,Sub-Admin,Custom',
+            'custom_role_name' => 'nullable|required_if:role_type,Custom|string|max:100',
             'department_id'    => 'nullable|exists:departments,id',
+            'employee_id'      => 'nullable|exists:employees,id|unique:admins,employee_id',
+            'access_scope'     => 'required|in:all,team_only',
             'permissions'      => 'nullable|array',
         ]);
 
+        if ($request->access_scope === 'team_only' && empty($request->employee_id)) {
+            return back()
+                ->withErrors(['employee_id' => 'A linked Employee profile is required when Data Access Scope is set to Reporting Team Only.'])
+                ->withInput();
+        }
+
+        if ($request->access_scope === 'team_only' && $request->filled('employee_id')) {
+            $linkedEmp = Employee::find($request->employee_id);
+            if ($linkedEmp && !$linkedEmp->canHaveTeamMembers()) {
+                return back()
+                    ->withErrors(['employee_id' => 'This employee currently reports to another manager and cannot be set as a Team-Only Reporting Manager.'])
+                    ->withInput();
+            }
+        }
+
         Admin::create([
+            'employee_id'      => $request->employee_id ?: null,
             'name'             => $request->name,
             'email'            => $request->email,
             'password'         => Hash::make($request->password),
             'role_type'        => $request->role_type,
             'custom_role_name' => $request->role_type === 'Custom' ? $request->custom_role_name : null,
-            'department_id'    => $request->department_id,
-            'permissions'      => $request->role_type === 'Super Admin' ? array_keys(self::availableModules()) : ($request->permissions ?? []),
+            'department_id'    => $request->department_id ?: null,
+            'access_scope'     => $request->access_scope,
+            'permissions'      => $request->permissions ?? [],
             'is_active'        => true,
         ]);
 
-        return back()->with('success', 'Administrative role account created successfully!');
+        return back()->with('success', 'Role account created successfully!');
     }
 
     public function update(Request $request, Admin $admin)
     {
+        if ($admin->role_type === 'Super Admin') {
+            return back()->with('error', 'Super Admin accounts cannot be modified from this page.');
+        }
+
         $request->validate([
             'name'             => 'required|string|max:255',
-            'email'            => 'required|email|max:255|unique:admins,email,' . $admin->id,
+            'email'            => 'required|email|unique:admins,email,' . $admin->id,
             'password'         => 'nullable|string|min:8',
-            'role_type'        => 'required|in:Super Admin,HR,Manager,Sub-Admin,Custom',
-            'custom_role_name' => 'required_if:role_type,Custom|nullable|string|max:100',
+            'role_type'        => 'required|in:HR,Manager,Sub-Admin,Custom',
+            'custom_role_name' => 'nullable|required_if:role_type,Custom|string|max:100',
             'department_id'    => 'nullable|exists:departments,id',
+            'employee_id'      => 'nullable|exists:employees,id|unique:admins,employee_id,' . $admin->id,
+            'access_scope'     => 'required|in:all,team_only',
             'permissions'      => 'nullable|array',
         ]);
 
-        if ($admin->id === 1 && $request->role_type !== 'Super Admin') {
-            return back()->with('error', 'The primary Super Admin role cannot be downgraded.');
+        if ($request->access_scope === 'team_only' && empty($request->employee_id)) {
+            return back()
+                ->withErrors(['employee_id' => 'A linked Employee profile is required when Data Access Scope is set to Reporting Team Only.'])
+                ->withInput();
+        }
+
+        if ($request->access_scope === 'team_only' && $request->filled('employee_id')) {
+            $linkedEmp = Employee::find($request->employee_id);
+            if ($linkedEmp && !$linkedEmp->canHaveTeamMembers()) {
+                return back()
+                    ->withErrors(['employee_id' => 'This employee currently reports to another manager and cannot be set as a Team-Only Reporting Manager.'])
+                    ->withInput();
+            }
         }
 
         $data = [
+            'employee_id'      => $request->employee_id ?: null,
             'name'             => $request->name,
             'email'            => $request->email,
             'role_type'        => $request->role_type,
             'custom_role_name' => $request->role_type === 'Custom' ? $request->custom_role_name : null,
-            'department_id'    => $request->department_id,
-            'permissions'      => $request->role_type === 'Super Admin' ? array_keys(self::availableModules()) : ($request->permissions ?? []),
+            'department_id'    => $request->department_id ?: null,
+            'access_scope'     => $request->access_scope,
+            'permissions'      => $request->permissions ?? [],
         ];
 
         if ($request->filled('password')) {
@@ -96,15 +159,15 @@ class AdminRoleController extends Controller
 
         $admin->update($data);
 
-        return back()->with('success', 'Role and permissions updated successfully!');
+        return back()->with('success', 'Role account updated successfully!');
     }
 
     public function toggleStatus(Admin $admin)
     {
-        if ($admin->id === 1 || $admin->id === Auth::guard('admin')->id()) {
+        if ($admin->role_type === 'Super Admin' || $admin->id === Auth::guard('admin')->id()) {
             return response()->json([
                 'success' => false,
-                'message' => 'You cannot deactivate your own account or the primary Super Admin.'
+                'message' => 'You cannot deactivate a Super Admin account.'
             ], 403);
         }
 
@@ -120,8 +183,8 @@ class AdminRoleController extends Controller
 
     public function destroy(Admin $admin)
     {
-        if ($admin->id === 1 || $admin->id === Auth::guard('admin')->id()) {
-            return back()->with('error', 'You cannot delete your own account or the primary Super Admin.');
+        if ($admin->role_type === 'Super Admin' || $admin->id === Auth::guard('admin')->id()) {
+            return back()->with('error', 'You cannot delete a Super Admin.');
         }
 
         $admin->delete();

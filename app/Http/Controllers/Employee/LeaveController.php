@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Employee;
 
 use App\Http\Controllers\Controller;
-use App\Models\LeaveType;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
 use App\Models\Holiday;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Carbon\Carbon;
 
 class LeaveController extends Controller
@@ -17,17 +17,14 @@ class LeaveController extends Controller
     {
         $employee = Auth::user();
 
-        // Get Leave Balances assigned to the employee
         $leaveBalances = LeaveBalance::with('leaveType')
             ->where('employee_id', $employee->id)
             ->get();
 
-        // Get Active Leave Types for the dropdown (only those where employee has balance)
         $availableLeaveTypes = $leaveBalances->pluck('leaveType')->filter(function ($type) {
-            return $type->is_active;
+            return $type && $type->is_active;
         });
 
-        // Get Employee's Leave Request History
         $leaveRequests = LeaveRequest::with('leaveType')
             ->where('employee_id', $employee->id)
             ->orderBy('created_at', 'desc')
@@ -40,15 +37,25 @@ class LeaveController extends Controller
     {
         $request->validate([
             'leave_type_id' => 'required|exists:leave_types,id',
-            'start_date' => 'required|date|after_or_equal:today',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'reason' => 'required|string|max:500'
+            'duration_type' => 'required|in:Full Day,First Half,Second Half',
+            'start_date'    => 'required|date|after_or_equal:today',
+            'end_date'      => 'required|date|after_or_equal:start_date',
+            'reason'        => 'required|string|max:500',
+            'attachment'    => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
 
-        $employeeId = Auth::id();
-        $startDate = Carbon::parse($request->start_date);
-        $endDate = Carbon::parse($request->end_date);
+        $employee   = Auth::user();
+        $employeeId = $employee->id;
+        $startDate  = Carbon::parse($request->start_date);
+        $endDate    = Carbon::parse($request->end_date);
+        $isHalfDay  = in_array($request->duration_type, ['First Half', 'Second Half']);
 
+        // Half-day leave must be for a single date
+        if ($isHalfDay && !$startDate->isSameDay($endDate)) {
+            return back()->with('error', 'Half-day leave can only be applied for a single date (Start Date and End Date must be the same).')->withInput();
+        }
+
+        // Check for overlapping Pending or Approved leaves
         $hasOverlap = LeaveRequest::where('employee_id', $employeeId)
             ->whereIn('status', ['Pending', 'Approved'])
             ->where(function ($query) use ($startDate, $endDate) {
@@ -61,48 +68,64 @@ class LeaveController extends Controller
             })->exists();
 
         if ($hasOverlap) {
-            return back()->with('error', 'You already have a Pending or Approved leave request that overlaps with these dates.');
+            return back()->with('error', 'You already have a Pending or Approved leave request that overlaps with these dates.')->withInput();
         }
 
-        // 1. Calculate actual working days (excluding Sundays and Holidays)
-        $daysRequested = 0;
+        // Calculate actual working days (excluding Sundays and Holidays)
+        $workingDays = 0;
         $currentDate = clone $startDate;
 
         while ($currentDate->lte($endDate)) {
             if (!$currentDate->isSunday()) {
                 $isHoliday = Holiday::where('date', $currentDate->format('Y-m-d'))->where('is_active', true)->exists();
                 if (!$isHoliday) {
-                    $daysRequested++;
+                    $workingDays++;
                 }
             }
             $currentDate->addDay();
         }
 
-        if ($daysRequested == 0) {
-            return back()->with('error', 'The selected dates fall entirely on weekends or holidays. No leave request is needed.');
+        if ($workingDays === 0) {
+            return back()->with('error', 'The selected dates fall entirely on weekends or holidays. No leave request is needed.')->withInput();
         }
 
-        // 2. Validate against employee's current balance
+        $daysRequested = $isHalfDay ? 0.5 : (float) $workingDays;
+
+        // Validate against employee's current balance
         $balanceRecord = LeaveBalance::where('employee_id', $employeeId)
             ->where('leave_type_id', $request->leave_type_id)
             ->first();
 
-        if (!$balanceRecord || $balanceRecord->balance < $daysRequested) {
-            $available = $balanceRecord ? $balanceRecord->balance : 0;
-            return back()->with('error', "Insufficient leave balance. You are requesting {$daysRequested} days, but you only have {$available} days available.");
+        if (!$balanceRecord || (float) $balanceRecord->balance < $daysRequested) {
+            $available = $balanceRecord ? (float) $balanceRecord->balance : 0;
+            return back()->with('error', "Insufficient leave balance. You are requesting {$daysRequested} day(s), but you only have {$available} day(s) available.")->withInput();
         }
 
-        // 3. Create the Leave Request
+        // Handle optional attachment upload
+        $attachmentPath = null;
+        if ($request->hasFile('attachment')) {
+            $uploadPath = public_path('uploads/leaves');
+            if (!File::exists($uploadPath)) {
+                File::makeDirectory($uploadPath, 0755, true);
+            }
+            $file = $request->file('attachment');
+            $filename = $employee->emp_id . '_leave_' . time() . '.' . $file->getClientOriginalExtension();
+            $file->move($uploadPath, $filename);
+            $attachmentPath = 'uploads/leaves/' . $filename;
+        }
+
         LeaveRequest::create([
-            'employee_id' => $employeeId,
-            'leave_type_id' => $request->leave_type_id,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-            'days' => $daysRequested,
-            'reason' => $request->reason,
-            'status' => 'Pending'
+            'employee_id'     => $employeeId,
+            'leave_type_id'   => $request->leave_type_id,
+            'start_date'      => $startDate,
+            'end_date'        => $endDate,
+            'duration_type'   => $request->duration_type,
+            'days'            => $daysRequested,
+            'reason'          => $request->reason,
+            'attachment_path' => $attachmentPath,
+            'status'          => 'Pending',
         ]);
 
-        return back()->with('success', "Leave request for {$daysRequested} days submitted successfully. Awaiting administration approval.");
+        return back()->with('success', "Leave request for {$daysRequested} day(s) ({$request->duration_type}) submitted successfully!");
     }
 }

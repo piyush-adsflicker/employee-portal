@@ -79,6 +79,20 @@
                 <span>Attendance History</span>
             </a>
 
+            <a href="{{ route('employee.regularizations.index') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-all {{ request()->routeIs('employee.regularizations.*') ? 'bg-teal-600 text-white shadow-md shadow-teal-500/20 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
+                <i
+                    class="fa-solid fa-user-clock text-lg w-5 text-center transition-colors {{ request()->routeIs('employee.regularizations.*') ? 'text-white' : 'text-slate-400 group-hover:text-teal-600' }}"></i>
+                <span>Attendance Regularizations</span>
+            </a>
+
+              <a href="{{ route('employee.payslips') }}"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-all {{ request()->routeIs('employee.payslips*') ? 'bg-teal-600 text-white shadow-md shadow-teal-500/20 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
+                <i
+                    class="fa-solid fa-file-invoice-dollar text-lg w-5 text-center group-hover:text-indigo-400 transition-colors"></i>
+                <span class="font-medium">My Payslips</span>
+            </a>
+
             <a href="{{ route('employee.leaves') }}"
                 class="flex items-center gap-3 px-3 py-2.5 rounded-lg group transition-all {{ request()->routeIs('employee.leaves') ? 'bg-teal-600 text-white shadow-md shadow-teal-500/20 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
                 <i
@@ -185,7 +199,7 @@
                 title: 'Success!',
                 text: "{{ session('success') }}",
                 confirmButtonColor: '#0d9488',
-                timer: 3000,
+                timer: 4000,
                 timerProgressBar: true,
                 heightAuto: false,
                 customClass: {

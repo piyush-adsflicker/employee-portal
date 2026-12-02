@@ -24,14 +24,24 @@
                 <div class="flex flex-col sm:flex-row items-center sm:items-end gap-6 -mt-16 mb-6">
                     <!-- Avatar -->
                     <div class="relative group">
-                        <div
-                            class="w-32 h-32 rounded-full border-4 border-white shadow-lg overflow-hidden flex items-center justify-center bg-indigo-50 text-indigo-600 text-5xl font-bold">
-                            {{ substr($admin->name, 0, 1) }}
-                        </div>
+                        @if ($admin->company_logo)
+                            <div
+                                class="w-32 h-32 rounded-full border-4 border-white shadow-lg overflow-hidden flex items-center justify-center bg-indigo-50 text-indigo-600 text-5xl font-bold">
+                                <img src="{{ asset($admin->company_logo) }}" alt="Logo"
+                                    class="w-full h-full object-contain">
+                            </div>
+                        @else
+                            <div
+                                class="w-32 h-32 rounded-full border-4 border-white shadow-lg overflow-hidden flex items-center justify-center bg-indigo-50 text-indigo-600 text-5xl font-bold">
+                                {{ substr($admin->name, 0, 1) }}
+                            </div>
+                        @endif
                     </div>
                     <div class="flex-1 text-center sm:text-left mt-4 sm:mt-0">
                         <h2 class="text-3xl font-extrabold text-slate-800">{{ $admin->name }}</h2>
-                        <p class="text-indigo-600 font-semibold text-lg">System Administrator</p>
+                        @if ($admin->company_name)
+                            <p class="text-indigo-600 font-semibold text-lg">{{ $admin->company_name }}</p>
+                        @endif
                     </div>
                     <div class="mt-4 sm:mt-0">
                         <button onclick="openProfileModal()"
@@ -59,7 +69,7 @@
                         </div>
                         <div class="overflow-hidden">
                             <p class="text-xs text-slate-500 font-bold uppercase mb-0.5">Account Role</p>
-                            <p class="text-slate-800 font-medium truncate">Full Access</p>
+                            <p class="text-slate-800 font-medium truncate">{{ $admin->role_type }}</p>
                         </div>
                     </div>
                 </div>
@@ -79,9 +89,43 @@
                 </button>
             </div>
 
-            <form action="{{ route('admin.profile.update') }}" method="POST" class="p-6 space-y-4">
+            <form action="{{ route('admin.profile.update') }}" method="POST" enctype="multipart/form-data"
+                class="p-5 space-y-3">
                 @csrf
                 @method('PUT')
+
+                @if ($admin->role_type = 'Super Admin')
+                    <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 mb-2">
+                        <h4 class="text-sm font-bold text-indigo-800 mb-2"><i class="fa-solid fa-building mr-1"></i>
+                            Organization Branding</h4>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-indigo-900 text-xs font-semibold mb-1" for="company_name">Company
+                                    Name</label>
+                                <input type="text" name="company_name" id="company_name"
+                                    value="{{ old('company_name', $admin->company_name) }}" placeholder="Company Name"
+                                    class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-lg focus:ring-2 focus:ring-indigo-500 transition-all text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-indigo-900 text-xs font-semibold mb-1">Company Logo
+                                    (Optional)</label>
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-12 h-12 bg-white rounded-lg border border-indigo-200 flex items-center justify-center overflow-hidden shrink-0">
+                                        @if ($admin->company_logo)
+                                            <img src="{{ asset($admin->company_logo) }}"
+                                                class="w-full h-full object-contain p-1">
+                                        @else
+                                            <i class="fa-solid fa-image text-indigo-300"></i>
+                                        @endif
+                                    </div>
+                                    <input type="file" name="company_logo" accept="image/*"
+                                        class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 <div>
                     <label class="block text-slate-700 text-sm font-semibold mb-1" for="name">Full Name *</label>
@@ -125,8 +169,7 @@
                             <label class="block text-slate-700 text-xs font-semibold mb-1"
                                 for="password_confirmation">Confirm Password</label>
                             <div class="relative">
-                                <i
-                                    class="fa-solid fa-shield absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <i class="fa-solid fa-shield absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
                                 <input type="password" name="password_confirmation" id="password_confirmation"
                                     minlength="8"
                                     class="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all text-sm">

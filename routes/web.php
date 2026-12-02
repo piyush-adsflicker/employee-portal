@@ -3,15 +3,21 @@
 use App\Http\Controllers\Admin\AdminAttendanceController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AdminLeaveController;
+use App\Http\Controllers\Admin\AdminRegularizationController;
 use App\Http\Controllers\Admin\AdminRoleController;
 use App\Http\Controllers\Admin\AdminTravelExpenseController;
 use App\Http\Controllers\Admin\AssetController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\DepartmentController;
 use App\Http\Controllers\Admin\DesignationController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\HolidayController;
 use App\Http\Controllers\Admin\HrLetterRequestController;
+use App\Http\Controllers\Admin\LeaveReportController;
+use App\Http\Controllers\Admin\OfficeIpController;
 use App\Http\Controllers\Admin\OrganizationFileController;
+use App\Http\Controllers\Admin\PayrollController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Employee\AttendanceController;
@@ -19,7 +25,9 @@ use App\Http\Controllers\Employee\CompanyFileController;
 use App\Http\Controllers\Employee\EmpDashboardController;
 use App\Http\Controllers\Employee\HrLetterController;
 use App\Http\Controllers\Employee\LeaveController;
+use App\Http\Controllers\Employee\PayslipController;
 use App\Http\Controllers\Employee\ProfileController;
+use App\Http\Controllers\Employee\RegularizationController;
 use App\Http\Controllers\Employee\TravelExpenseController;
 use Illuminate\Support\Facades\Route;
 
@@ -28,13 +36,13 @@ Route::get('/', function () {
 })->name('home');
 
 // 1. Admin Guest Routes
-Route::prefix('admin')->name('admin.')->group(function () {
+Route::prefix('management')->name('admin.')->group(function () {
     Route::get('login', [AuthController::class, 'login'])->name('login');
     Route::post('login', [AuthController::class, 'processLogin'])->name('login.submit');
 });
 
 // 2. Admin / HR / Manager Protected Routes
-Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function () {
+Route::prefix('management')->name('admin.')->middleware(['auth:admin', 'audit.log'])->group(function () {
     // Open to all authenticated Admin/HR/Manager users
     Route::get('dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
@@ -72,9 +80,14 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
         Route::post('employees/{employee}/assign-asset', [EmployeeController::class, 'assignAsset'])->name('employees.assets.assign');
         Route::post('employees/{employee}/return-asset/{asset}', [EmployeeController::class, 'returnAsset'])->name('employees.assets.return');
         Route::post('employees/{employee}/documents', [EmployeeController::class, 'storeDocument'])->name('employees.documents.store');
+        Route::post('/employees/{employee}/confirm', [EmployeeController::class, 'confirmEmployee'])->name('employees.confirm');
         Route::delete('employees/documents/{document}', [EmployeeController::class, 'destroyDocument'])->name('employees.documents.destroy');
         Route::post('employees/{employee}/timeline', [EmployeeController::class, 'storeTimeline'])->name('employees.timeline.store');
         Route::delete('employees/timeline/{timeline}', [EmployeeController::class, 'destroyTimeline'])->name('employees.timeline.destroy');
+        // Teams & Reporting Hierarchy Directory
+        Route::get('teams', [EmployeeController::class, 'teams'])->name('teams.index');
+        Route::patch('teams/employees/{employee}/manager', [EmployeeController::class, 'updateReportingManager'])->name('teams.assign-manager');
+        Route::patch('teams/managers/{manager}/members', [EmployeeController::class, 'syncTeamMembers'])->name('teams.sync-members');
     });
 
     // Asset Management
@@ -120,6 +133,15 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
         Route::get('/employees/{employee}/attendance', [EmployeeController::class, 'attendance'])->name('employees.attendance');
         Route::post('/employees/{employee}/attendance', [AdminAttendanceController::class, 'store'])->name('employees.attendance.store');
         Route::put('/attendance/{attendance}/update-time', [AdminAttendanceController::class, 'updateTime'])->name('attendance.update-time');
+        // Office IP Whitelist & Strict Attendance Restriction
+        Route::get('/office-ips', [OfficeIpController::class, 'index'])->name('office-ips.index');
+        Route::post('/office-ips', [OfficeIpController::class, 'store'])->name('office-ips.store');
+        Route::put('/office-ips/{officeIp}', [OfficeIpController::class, 'update'])->name('office-ips.update');
+        Route::patch('/office-ips/{officeIp}/toggle-status', [OfficeIpController::class, 'toggleStatus'])->name('office-ips.toggle');
+        Route::delete('/office-ips/{officeIp}', [OfficeIpController::class, 'destroy'])->name('office-ips.destroy');
+        // Attendance Regularization Approvals
+        Route::get('attendance/regularizations', [AdminRegularizationController::class, 'index'])->name('attendance.regularizations.index');
+        Route::put('attendance/regularizations/{regularization}', [AdminRegularizationController::class, 'process'])->name('attendance.regularizations.process');
     });
 
     // Leave Management
@@ -128,12 +150,54 @@ Route::prefix('admin')->name('admin.')->middleware('auth:admin')->group(function
         Route::get('/leaves/requests', [AdminLeaveController::class, 'leaveRequests'])->name('leaves.requests');
         Route::post('/leaves/types', [AdminLeaveController::class, 'storeType'])->name('leaves.types.store');
         Route::post('/leaves/balances', [AdminLeaveController::class, 'updateBalance'])->name('leaves.balances.update');
+        Route::put('/leaves/types/{leaveType}', [AdminLeaveController::class, 'updateType'])->name('leaves.types.update');
         Route::put('/leaves/requests/{leaveRequest}', [AdminLeaveController::class, 'updateRequestStatus'])->name('leaves.requests.update');
     });
 
     Route::middleware('permission:payroll')->group(function () {
-        Route::get('/payroll/structures', [\App\Http\Controllers\Admin\PayrollController::class, 'structures'])->name('payroll.structures');
-        Route::post('/payroll/structures/{employee}', [\App\Http\Controllers\Admin\PayrollController::class, 'updateStructure'])->name('payroll.update-structure');
+        Route::get('/payroll/structures', [PayrollController::class, 'structures'])->name('payroll.structures');
+        Route::post('/payroll/structures/{employee}', [PayrollController::class, 'updateStructure'])->name('payroll.update-structure');
+        Route::get('/payroll/payslips', [PayrollController::class, 'payslips'])->name('payroll.payslips');
+        Route::post('/payroll/payslips/generate', [PayrollController::class, 'generatePayslips'])->name('payroll.generate');
+    });
+
+    // --- ANALYTICS & REPORTS HUB ---
+    Route::middleware('permission:reports')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+
+        // 1. Employee Reports
+        Route::prefix('reports/employees')->name('reports.employees.')->middleware('permission:employees')->group(function () {
+            Route::get('/career-history', [ReportController::class, 'careerHistory'])->name('career');
+            Route::get('/distribution', [ReportController::class, 'distribution'])->name('distribution');
+        });
+
+        // 2. Leave Reports
+        Route::prefix('reports/leaves')->name('reports.leaves.')->middleware('permission:leaves')->group(function () {
+            Route::get('/daily-status', [LeaveReportController::class, 'dailyStatus'])->name('daily');
+            Route::get('/type-summary', [LeaveReportController::class, 'typeSummary'])->name('summary');
+            Route::get('/employee-ledger', [LeaveReportController::class, 'employeeLedger'])->name('ledger');
+            Route::get('/loss-of-pay', [LeaveReportController::class, 'lopDetails'])->name('lop');
+        });
+
+        // 3. Attendance Reports
+        Route::prefix('reports/attendance')->name('reports.attendance.')->middleware('permission:attendance')->group(function () {
+            Route::get('/daily-status', [ReportController::class, 'dailyAttendance'])->name('daily');
+            Route::get('/early-late', [ReportController::class, 'earlyLate'])->name('early-late');
+            Route::get('/presence-breakup', [ReportController::class, 'presenceBreakup'])->name('presence');
+            Route::get('/payroll-data', [ReportController::class, 'payrollAttendance'])->name('payroll-data');
+        });
+
+        // 4. Finance & Expense Reports
+        Route::prefix('reports/finance')->name('reports.finance.')->group(function () {
+            Route::get('/expenses', [ReportController::class, 'expenseSummary'])
+                ->middleware('permission:travel_expenses')->name('expenses');
+            Route::get('/salary-disbursals', [ReportController::class, 'salaryDisbursals'])
+                ->middleware('permission:payroll')->name('disbursals');
+        });
+    });
+
+    Route::middleware('permission:audit_logs')->group(function () {
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
 });
 
@@ -162,6 +226,11 @@ Route::middleware('auth')->prefix('employee')->name('employee.')->group(function
     Route::get('/attendance/history', [AttendanceController::class, 'history'])->name('attendance.history');
     Route::get('/attendance/calendar', [AttendanceController::class, 'calendar'])->name('attendance.calendar');
 
+    // Attendance Regularization
+    Route::get('/attendance/regularizations', [RegularizationController::class, 'index'])->name('regularizations.index');
+    Route::post('/attendance/regularizations', [RegularizationController::class, 'store'])->name('regularizations.store');
+    Route::delete('/attendance/regularizations/{regularization}', [RegularizationController::class, 'destroy'])->name('regularizations.destroy');
+
     // Leave Application
     Route::get('/leaves', [LeaveController::class, 'index'])->name('leaves');
     Route::post('/leaves', [LeaveController::class, 'store'])->name('leaves.apply');
@@ -177,4 +246,7 @@ Route::middleware('auth')->prefix('employee')->name('employee.')->group(function
     Route::get('/travel-expenses', [TravelExpenseController::class, 'index'])->name('travel-expenses');
     Route::post('/travel-requests', [TravelExpenseController::class, 'storeTravel'])->name('travel-requests.store');
     Route::post('/expense-claims', [TravelExpenseController::class, 'storeExpense'])->name('expense-claims.store');
+
+    // Employee Payslips
+    Route::get('/payslips', [PayslipController::class, 'index'])->name('payslips');
 });

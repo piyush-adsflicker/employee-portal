@@ -8,70 +8,80 @@ use App\Models\Department;
 use App\Models\Employee;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use App\Models\Admin;
 
 class AdminAttendanceController extends Controller
 {
     public function index(Request $request)
     {
-        // Eager load relationships
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
         $query = Attendance::with(['employee.department', 'employee.designation', 'shift']);
 
-        // Set Default Date to Today if no date filters are applied
+        $admin->applyEmployeeScope($query, 'employee_id');
+
         $defaultDate = Carbon::today()->format('Y-m-d');
         $fromDate = $request->input('from_date', $defaultDate);
         $toDate = $request->input('to_date', $defaultDate);
 
-        // Apply Date Range Filter (Acts as exact date if both are same)
         $query->whereDate('attendance_date', '>=', $fromDate)
             ->whereDate('attendance_date', '<=', $toDate);
 
-        // Apply Employee Filter
         if ($request->filled('employee_id')) {
             $query->where('employee_id', $request->employee_id);
         }
 
-        // Apply Department Filter
         if ($request->filled('department_id')) {
             $query->whereHas('employee', function ($q) use ($request) {
                 $q->where('department_id', $request->department_id);
             });
         }
 
-        // Apply Status Filter
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
-        // Calculate Summary Statistics for the current filtered view
         $statsQuery = clone $query;
         $stats = [
-            'total' => (clone $statsQuery)->count(),
+            'total'   => (clone $statsQuery)->count(),
             'present' => (clone $statsQuery)->where('status', 'Present')->count(),
-            'late' => (clone $statsQuery)->where('status', 'Late')->count(),
-            'absent' => (clone $statsQuery)->where('status', 'Absent')->count(),
-            'leave' => (clone $statsQuery)->where('status', 'Leave')->count(),
+            'late'    => (clone $statsQuery)->whereIn('status', ['Late', 'Half Day'])->count(),
+            'absent'  => (clone $statsQuery)->where('status', 'Absent')->count(),
+            'leave'   => (clone $statsQuery)->where('status', 'Leave')->count(),
         ];
 
-        // Fetch Paginated Results
         $attendances = $query->orderBy('attendance_date', 'desc')
             ->orderBy('check_in_time', 'asc')
             ->paginate(50)
             ->withQueryString();
 
-        // Data for Filter Dropdowns
         $departments = Department::where('is_active', true)->get();
-        // Employee model uses 'emp_name'
-        $employees = Employee::where('is_active', true)->orderBy('emp_name')->get();
+
+        $employeesQuery = Employee::where('is_active', true)->orderBy('emp_name');
+        $admin->applyEmployeeScope($employeesQuery, 'id');
+        $employees = $employeesQuery->get();
 
         return view('admin.attendance-history', compact('attendances', 'stats', 'departments', 'employees', 'fromDate', 'toDate'));
     }
 
     public function store(Request $request, Employee $employee)
     {
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        if (!$admin->canAccessEmployee($employee->id)) {
+            return back()->with('error', 'Access Denied: You can only manage attendance for your reporting team.');
+        }
+
+        if ($admin->isSelfEmployee($employee->id)) {
+            return back()->with('error', 'Action Denied: You cannot manually mark or modify your own attendance.');
+        }
+
         $request->validate([
             'attendance_date' => 'required|date',
-            'check_in' => 'nullable|date_format:H:i',
-            'check_out' => 'nullable|date_format:H:i',
+            'check_in'        => 'nullable|date_format:H:i',
+            'check_out'       => 'nullable|date_format:H:i',
         ]);
 
         $date = Carbon::parse($request->attendance_date)->format('Y-m-d');
@@ -80,11 +90,12 @@ class AdminAttendanceController extends Controller
             return back()->with('error', 'An attendance record already exists for this date.');
         }
 
-        $checkInTime = $request->check_in ? Carbon::parse($date . ' ' . $request->check_in) : null;
+        $checkInTime  = $request->check_in ? Carbon::parse($date . ' ' . $request->check_in) : null;
         $checkOutTime = $request->check_out ? Carbon::parse($date . ' ' . $request->check_out) : null;
 
         $shift = $employee->shift;
         $lateMinutes = 0;
+        $earlyLogoutMinutes = 0;
         $workingHours = 0;
         $status = 'Absent';
 
@@ -101,37 +112,68 @@ class AdminAttendanceController extends Controller
         }
 
         if ($checkInTime && $checkOutTime) {
-            $workingHours = round($checkInTime->diffInMinutes($checkOutTime) / 60, 2);
+            $grossMinutes = $checkInTime->diffInMinutes($checkOutTime);
+            $workingHours = round($grossMinutes / 60, 2);
+
+            if ($shift) {
+                $shiftEnd = Carbon::parse($date . ' ' . $shift->end_time);
+                if ($checkOutTime->lessThan($shiftEnd)) {
+                    $earlyLogoutMinutes = $checkOutTime->diffInMinutes($shiftEnd);
+                }
+
+                $fullDayHours = (float) ($shift->working_hours ?? 8);
+                $halfDayHours = (float) ($shift->half_day_hours ?? 4);
+
+                if ($workingHours < $fullDayHours) {
+                    if ($workingHours >= $halfDayHours) {
+                        $status = 'Half Day';
+                    } else {
+                        $status = 'Absent';
+                    }
+                }
+            }
         }
 
         Attendance::create([
-            'employee_id' => $employee->id,
-            'attendance_date' => $date,
-            'check_in_time' => $checkInTime,
-            'check_out_time' => $checkOutTime,
-            'shift_id' => $employee->shift_id,
-            'working_hours' => $workingHours,
-            'late_minutes' => $lateMinutes,
-            'status' => $status
+            'employee_id'          => $employee->id,
+            'attendance_date'      => $date,
+            'check_in_time'        => $checkInTime,
+            'check_out_time'       => $checkOutTime,
+            'shift_id'             => $employee->shift_id,
+            'working_hours'        => $workingHours,
+            'late_minutes'         => $lateMinutes,
+            'early_logout_minutes' => $earlyLogoutMinutes,
+            'status'               => $status,
         ]);
 
-        return back()->with('success', 'Attendance record created successfully!');
+        return back()->with('success', "Attendance record created as {$status} ({$workingHours} hrs)!");
     }
 
     public function updateTime(Request $request, Attendance $attendance)
     {
+        /** @var Admin $admin */
+        $admin = Auth::guard('admin')->user();
+
+        if (!$admin->canAccessEmployee($attendance->employee_id)) {
+            return back()->with('error', 'Access Denied: You can only update attendance for your reporting team.');
+        }
+
+        if ($admin->isSelfEmployee($attendance->employee_id)) {
+            return back()->with('error', 'Action Denied: You cannot modify your own attendance record.');
+        }
+
         $request->validate([
-            'check_in' => 'nullable|date_format:H:i',
+            'check_in'  => 'nullable|date_format:H:i',
             'check_out' => 'nullable|date_format:H:i',
         ]);
 
         $date = $attendance->attendance_date->format('Y-m-d');
-
-        $checkInTime = $request->check_in ? Carbon::parse($date . ' ' . $request->check_in) : null;
+        $checkInTime  = $request->check_in ? Carbon::parse($date . ' ' . $request->check_in) : null;
         $checkOutTime = $request->check_out ? Carbon::parse($date . ' ' . $request->check_out) : null;
 
-        $shift = $attendance->shift;
+        $shift = $attendance->shift ?? $attendance->employee->shift;
         $lateMinutes = 0;
+        $earlyLogoutMinutes = 0;
         $workingHours = 0;
         $status = $attendance->status;
 
@@ -150,17 +192,39 @@ class AdminAttendanceController extends Controller
         }
 
         if ($checkInTime && $checkOutTime) {
-            $workingHours = round($checkInTime->diffInMinutes($checkOutTime) / 60, 2);
+            $totalBreak = (int) ($attendance->total_break_minutes ?? 0);
+            $grossMinutes = $checkInTime->diffInMinutes($checkOutTime);
+            $netMinutes = max(0, $grossMinutes - $totalBreak);
+            $workingHours = round($netMinutes / 60, 2);
+
+            if ($shift) {
+                $shiftEnd = Carbon::parse($date . ' ' . $shift->end_time);
+                if ($checkOutTime->lessThan($shiftEnd)) {
+                    $earlyLogoutMinutes = $checkOutTime->diffInMinutes($shiftEnd);
+                }
+
+                $fullDayHours = (float) ($shift->working_hours ?? 8);
+                $halfDayHours = (float) ($shift->half_day_hours ?? 4);
+
+                if ($workingHours < $fullDayHours) {
+                    if ($workingHours >= $halfDayHours) {
+                        $status = 'Half Day';
+                    } else {
+                        $status = 'Absent';
+                    }
+                }
+            }
         }
 
         $attendance->update([
-            'check_in_time' => $checkInTime,
-            'check_out_time' => $checkOutTime,
-            'late_minutes' => $lateMinutes,
-            'working_hours' => $workingHours,
-            'status' => $status
+            'check_in_time'        => $checkInTime,
+            'check_out_time'       => $checkOutTime,
+            'late_minutes'         => $lateMinutes,
+            'early_logout_minutes' => $earlyLogoutMinutes,
+            'working_hours'        => $workingHours,
+            'status'               => $status,
         ]);
 
-        return back()->with('success', 'Attendance record updated successfully!');
+        return back()->with('success', "Attendance updated! Status set to {$status} ({$workingHours} hrs).");
     }
 }

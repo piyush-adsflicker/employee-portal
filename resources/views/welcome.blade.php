@@ -21,7 +21,7 @@
             @if(Auth::guard('admin')->check())
                 <a href="{{ route('admin.dashboard') }}"
                     class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow-md transition-all flex items-center gap-2">
-                    Admin Dashboard <i class="fa-solid fa-arrow-right"></i>
+                    Management Dashboard <i class="fa-solid fa-arrow-right"></i>
                 </a>
             @elseif(Auth::check())
                 <a href="{{ route('employee.dashboard') }}"
@@ -52,7 +52,7 @@
                 @if(Auth::guard('admin')->check())
                     <a href="{{ route('admin.dashboard') }}"
                         class="w-full sm:w-auto px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white text-base font-semibold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
-                        Access Admin Panel <i class="fa-solid fa-shield-halved"></i>
+                        Access Management Panel <i class="fa-solid fa-shield-halved"></i>
                     </a>
                 @elseif(Auth::check())
                     <a href="{{ route('employee.dashboard') }}"

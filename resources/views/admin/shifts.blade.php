@@ -177,6 +177,9 @@
         const methodContainer = document.getElementById('methodContainer');
         const submitBtn = document.getElementById('submitBtn');
 
+        const storeShiftUrl = "{{ route('admin.shifts.store') }}";
+        const updateShiftUrl = "{{ route('admin.shifts.update', '__ID__') }}";
+
         function openModal(mode, data = null) {
             modal.classList.remove('hidden');
             setTimeout(() => {
@@ -187,7 +190,7 @@
             if (mode === 'add') {
                 modalTitle.textContent = 'Add Shift';
                 submitBtn.textContent = 'Save Shift';
-                form.action = "{{ route('admin.shifts.store') }}";
+                form.action = storeShiftUrl;
                 methodContainer.innerHTML = '';
                 document.getElementById('shift_name').value = '';
                 document.getElementById('start_time').value = '';
@@ -198,7 +201,7 @@
             } else if (mode === 'edit') {
                 modalTitle.textContent = 'Edit Shift';
                 submitBtn.textContent = 'Update Shift';
-                form.action = `/admin/shifts/${data.id}`;
+                form.action = updateShiftUrl.replace('__ID__', data.id);
                 methodContainer.innerHTML = '<input type="hidden" name="_method" value="PUT">';
                 document.getElementById('shift_name').value = data.shift_name;
                 document.getElementById('start_time').value = data.start_time.substring(0, 5);

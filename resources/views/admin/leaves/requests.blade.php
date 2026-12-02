@@ -46,10 +46,18 @@
                                     <span class="text-slate-400"><i class="fa-solid fa-arrow-right"></i></span>
                                     <span class="font-bold text-slate-600">{{ $req->end_date->format('d M, Y') }}</span>
                                     <span class="text-slate-400">&bull;</span>
-                                    <span class="font-bold text-indigo-600">{{ $req->days }} Days</span>
+                                    <span class="font-bold text-indigo-600">{{ (float) $req->days }} Day(s)
+                                        ({{ $req->duration_type ?? 'Full Day' }})</span>
                                 </div>
-                                <div class="bg-slate-50 border border-slate-100 p-2.5 rounded-lg text-xs text-slate-600">
-                                    <span class="font-bold text-slate-700">Reason:</span> {{ $req->reason }}
+                                <div
+                                    class="bg-slate-50 border border-slate-100 p-2.5 rounded-lg text-xs text-slate-600 flex items-center justify-between gap-2">
+                                    <div><span class="font-bold text-slate-700">Reason:</span> {{ $req->reason }}</div>
+                                    @if ($req->attachment_path)
+                                        <a href="{{ asset($req->attachment_path) }}" target="_blank"
+                                            class="px-2.5 py-1 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded font-bold shrink-0 inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-paperclip"></i> View Attachment
+                                        </a>
+                                    @endif
                                 </div>
                             </div>
                         </div>

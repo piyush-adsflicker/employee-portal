@@ -4,7 +4,8 @@
 
 @section('content')
     <div class="max-w-7xl mx-auto space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-2">
             <div>
                 <h2 class="text-2xl font-bold text-slate-800">Salary Structures</h2>
                 <p class="text-sm text-slate-500 mt-1">Define monthly earnings, allowances, and deductions for payroll
@@ -12,8 +13,20 @@
             </div>
         </div>
 
+         <!-- Tab Navigation -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-1.5 flex flex-wrap gap-2 w-fit mb-4">
+            <a href="{{ route('admin.payroll.payslips') }}"
+                class="px-5 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-50 transition-all flex items-center gap-2">
+                <i class="fa-solid fa-file-invoice"></i> Monthly Payslips
+            </a>
+            <a href="{{ route('admin.payroll.structures') }}"
+                class="px-5 py-2 rounded-lg text-sm font-bold bg-indigo-600 text-white shadow-md shadow-indigo-500/20 transition-all flex items-center gap-2">
+                <i class="fa-solid fa-list"></i> Salary Structures
+            </a>
+        </div>
+
         @if ($errors->any())
-            <div class="p-3 bg-red-50 text-red-600 border border-red-100 rounded-lg text-xs mb-4">
+            <div class="p-2 bg-red-50 text-red-600 border border-red-100 rounded-lg text-xs mb-4">
                 <ul class="list-disc pl-4 space-y-1">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -53,7 +66,7 @@
                             @endphp
                             <tr class="hover:bg-slate-50/50 transition-colors align-top">
                                 <td class="px-4 py-3">
-                                    <div class="flex items-center gap-3">
+                                    <div class="flex items-center gap-2">
                                         <div
                                             class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-lg shrink-0 overflow-hidden">
                                             @if ($emp->profile_photo)
@@ -124,7 +137,7 @@
         class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm overflow-y-auto w-full h-full flex items-center justify-center opacity-0 transition-opacity duration-300">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl transform scale-95 transition-transform duration-300 m-4"
             id="modalContent">
-            <div class="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
+            <div class="flex items-center justify-between p-3 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
                 <h3 class="font-bold text-slate-800 flex items-center gap-2"><i
                         class="fa-solid fa-file-invoice-dollar text-indigo-600"></i> Salary Configuration: <span
                         id="m_emp_name" class="text-indigo-600"></span></h3>
@@ -132,10 +145,10 @@
                         class="fa-solid fa-xmark text-xl"></i></button>
             </div>
 
-            <form id="salaryForm" method="POST" class="p-5">
+            <form id="salaryForm" method="POST" class="p-4">
                 @csrf
 
-                <div class="mb-5 p-3 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-between">
+                <div class="mb-5 p-2 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-between">
                     <div>
                         <p class="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-1">Annual CTC</p>
                         <p class="text-xl font-extrabold text-indigo-600" id="m_ctc_display">₹0.00</p>
@@ -148,11 +161,12 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    
+
                     <div class="space-y-3">
                         <h4
                             class="text-sm font-bold text-emerald-600 border-b border-emerald-100 pb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-plus-circle"></i> Monthly Earnings</h4>
+                            <i class="fa-solid fa-plus-circle"></i> Monthly Earnings
+                        </h4>
 
                         <div>
                             <label class="block text-slate-700 text-xs font-bold uppercase mb-1">Basic Pay <span
@@ -203,7 +217,8 @@
 
                     <div class="space-y-3">
                         <h4 class="text-sm font-bold text-rose-600 border-b border-rose-100 pb-2 flex items-center gap-2">
-                            <i class="fa-solid fa-minus-circle"></i> Monthly Deductions</h4>
+                            <i class="fa-solid fa-minus-circle"></i> Monthly Deductions
+                        </h4>
 
                         <div>
                             <label class="block text-slate-700 text-xs font-bold uppercase mb-1">PF Deduction</label>
@@ -233,7 +248,7 @@
                             </div>
                         </div>
 
-                        <div class="mt-6 p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                        <div class="mt-6 p-2 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                             <div class="flex justify-between items-center text-sm font-semibold text-slate-600">
                                 <span>Total Gross Earnings:</span>
                                 <span id="live_gross" class="text-emerald-600 font-mono font-bold">₹0.00</span>
@@ -251,7 +266,7 @@
                     </div>
                 </div>
 
-                <div class="mt-8 flex justify-end gap-3 pt-4 border-t border-slate-100">
+                <div class="mt-8 flex justify-end gap-2 pt-4 border-t border-slate-100">
                     <button type="button" onclick="closeSalaryModal()"
                         class="px-4 py-2.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold text-sm transition-colors">Cancel</button>
                     <button type="submit"
@@ -266,6 +281,7 @@
         const modal = document.getElementById('salaryModal');
         const modalContent = document.getElementById('modalContent');
         const form = document.getElementById('salaryForm');
+        const updateSalaryUrl = "{{ route('admin.payroll.update-structure', '__ID__') }}";
 
         function openSalaryModal(emp, struct, ctc) {
             document.getElementById('m_emp_name').textContent = emp.emp_name;
@@ -274,7 +290,7 @@
             });
             document.getElementById('m_ctc_hidden').value = ctc;
 
-            form.action = `/admin/payroll/structures/${emp.id}`;
+            form.action = updateSalaryUrl.replace('__ID__', emp.id);
 
             document.getElementById('basic_pay').value = struct ? struct.basic_pay : 0;
             document.getElementById('hra').value = struct ? struct.hra : 0;

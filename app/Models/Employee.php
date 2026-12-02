@@ -35,6 +35,7 @@ class Employee extends Authenticatable
         'bank_name',
         'bank_account_no',
         'bank_ifsc',
+        'reporting_manager_id',
     ];
 
     protected $hidden = [
@@ -103,5 +104,58 @@ class Employee extends Authenticatable
     public function salaryStructure()
     {
         return $this->hasOne(SalaryStructure::class);
+    }
+    public function payslips()
+    {
+        return $this->hasMany(Payslip::class);
+    }
+    public function officeIps()
+    {
+        return $this->belongsToMany(OfficeIp::class, 'employee_office_ip', 'employee_id', 'office_ip_id')
+            ->withTimestamps();
+    }
+    public function attendanceRegularizations()
+    {
+        return $this->hasMany(AttendanceRegularization::class);
+    }
+
+    /**
+     * Direct Reporting Manager of this employee
+     */
+    public function reportingManager()
+    {
+        return $this->belongsTo(Employee::class, 'reporting_manager_id');
+    }
+
+    /**
+     * Direct Team Members of this employee
+     */
+    public function teamMembers()
+    {
+        return $this->hasMany(Employee::class, 'reporting_manager_id');
+    }
+
+    /**
+     * If this employee is an admin
+     */
+    public function adminAccount()
+    {
+        return $this->hasOne(Admin::class, 'employee_id');
+    }
+
+    /**
+     * Single-level guard for whether this employee can have team members
+     */
+    public function canHaveTeamMembers(): bool
+    {
+        return is_null($this->reporting_manager_id);
+    }
+
+    /**
+     * Single-level guard for whether this employee has team members
+     */
+    public function hasTeamMembers(): bool
+    {
+        return $this->teamMembers()->exists();
     }
 }
