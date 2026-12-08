@@ -89,7 +89,7 @@ class EmployeeController extends Controller
         $request->validate([
             'emp_id'                     => 'required|string|max:50|unique:employees,emp_id',
             'emp_name'                   => 'required|string|max:255',
-            'email'                      => 'nullable|email|max:255|unique:employees,email',
+            'email'                      => 'required|email|max:255|unique:employees,email',
             'phone_number'               => 'nullable|string|max:20',
             'department_id'              => 'nullable|exists:departments,id',
             'designation_id'             => 'nullable|exists:designations,id',
@@ -366,10 +366,9 @@ class EmployeeController extends Controller
     {
         $this->ensureEmployeeAccess($employee->id);
 
-        // Note: 'emp_id' is intentionally excluded because it is strictly read-only
         $request->validate([
             'emp_name'                   => 'required|string|max:255',
-            'email'                      => 'nullable|email|max:255|unique:employees,email,' . $employee->id,
+            'email'                      => 'required|email|max:255|unique:employees,email,' . $employee->id,
             'phone_number'               => 'nullable|string|max:20',
             'department_id'              => 'nullable|exists:departments,id',
             'designation_id'             => 'nullable|exists:designations,id',

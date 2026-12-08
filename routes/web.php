@@ -29,6 +29,7 @@ use App\Http\Controllers\Employee\PayslipController;
 use App\Http\Controllers\Employee\ProfileController;
 use App\Http\Controllers\Employee\RegularizationController;
 use App\Http\Controllers\Employee\TravelExpenseController;
+use App\Http\Controllers\PasswordResetOtpController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -39,6 +40,14 @@ Route::get('/', function () {
 Route::prefix('management')->name('admin.')->group(function () {
     Route::get('login', [AuthController::class, 'login'])->name('login');
     Route::post('login', [AuthController::class, 'processLogin'])->name('login.submit');
+});
+
+// Management Forgot Password (OTP)
+Route::prefix('management/forgot-password')->name('admin.password.')->group(function () {
+    Route::get('/', [PasswordResetOtpController::class, 'showForm'])->defaults('portal', 'admin')->name('request');
+    Route::post('/send-otp', [PasswordResetOtpController::class, 'sendOtp'])->defaults('portal', 'admin')->name('send-otp');
+    Route::post('/verify-otp', [PasswordResetOtpController::class, 'verifyOtp'])->defaults('portal', 'admin')->name('verify-otp');
+    Route::post('/reset', [PasswordResetOtpController::class, 'resetPassword'])->defaults('portal', 'admin')->name('reset');
 });
 
 // 2. Admin / HR / Manager Protected Routes
@@ -205,6 +214,14 @@ Route::prefix('management')->name('admin.')->middleware(['auth:admin', 'audit.lo
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginFormEmp'])->name('login');
     Route::post('/login', [AuthController::class, 'loginEmp'])->name('login.submit');
+});
+
+// Employee Forgot Password (OTP)
+Route::prefix('employee/forgot-password')->name('employee.password.')->group(function () {
+    Route::get('/', [PasswordResetOtpController::class, 'showForm'])->defaults('portal', 'employee')->name('request');
+    Route::post('/send-otp', [PasswordResetOtpController::class, 'sendOtp'])->defaults('portal', 'employee')->name('send-otp');
+    Route::post('/verify-otp', [PasswordResetOtpController::class, 'verifyOtp'])->defaults('portal', 'employee')->name('verify-otp');
+    Route::post('/reset', [PasswordResetOtpController::class, 'resetPassword'])->defaults('portal', 'employee')->name('reset');
 });
 
 // 4. Employee Protected Routes

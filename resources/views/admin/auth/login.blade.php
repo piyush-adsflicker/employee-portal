@@ -57,6 +57,10 @@
                         class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
                     <span class="text-sm text-slate-600">Remember me</span>
                 </label>
+                <a href="{{ route('admin.password.request') }}"
+                    class="text-sm font-semibold text-indigo-600 hover:text-indigo-700 hover:underline">
+                    Forgot password?
+                </a>
             </div>
 
             <button type="submit"
@@ -107,6 +111,21 @@
                 icon: 'error',
                 title: 'Access Denied',
                 text: "{{ session('error') }}",
+                confirmButtonColor: '#4f46e5',
+                heightAuto: false,
+                customClass: {
+                    popup: 'rounded-2xl'
+                }
+            });
+        </script>
+    @endif
+
+    @if (session('success'))
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: 'Success!',
+                text: "{{ session('success') }}",
                 confirmButtonColor: '#4f46e5',
                 heightAuto: false,
                 customClass: {

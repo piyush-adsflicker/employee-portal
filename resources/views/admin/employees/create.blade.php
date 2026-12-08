@@ -65,8 +65,9 @@
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-slate-700 text-sm font-semibold mb-2">Email Address</label>
-                                <input type="email" name="email" value="{{ old('email') }}" placeholder="Email"
+                                <label class="block text-slate-700 text-sm font-semibold mb-2">Email Address <span
+                                    class="text-red-500">*</span></label>
+                                <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" required
                                     class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm">
                             </div>
                             <div>

@@ -57,6 +57,10 @@
                         class="w-4 h-4 text-teal-600 rounded border-slate-300 focus:ring-teal-500">
                     <span class="text-sm text-slate-600">Remember me</span>
                 </label>
+                <a href="{{ route('employee.password.request') }}"
+                    class="text-sm font-semibold text-teal-600 hover:text-teal-700 hover:underline">
+                    Forgot password?
+                </a>
             </div>
 
             <button type="submit"
@@ -116,6 +120,20 @@
         </script>
     @endif
 
+    @if (session('success'))
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: 'Success!',
+                text: "{{ session('success') }}",
+                confirmButtonColor: '#0d9488',
+                heightAuto: false,
+                customClass: {
+                    popup: 'rounded-2xl'
+                }
+            });
+        </script>
+    @endif
 </body>
 
 </html>
