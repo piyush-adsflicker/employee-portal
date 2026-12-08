@@ -98,6 +98,11 @@ jobs:
 
           cd "$DEPLOY_PATH"
 
+          echo "Preparing Laravel directories..."
+
+          mkdir -p storage/framework/{sessions,views,cache/data}
+          mkdir -p storage/logs bootstrap/cache
+
           echo "Installing Composer dependencies..."
 
           composer install \
@@ -106,15 +111,6 @@ jobs:
             --optimize-autoloader \
             --no-interaction
 
-          echo "Preparing Laravel directories..."
-
-          mkdir -p storage/framework/{sessions,views,cache/data}
-          mkdir -p storage/logs bootstrap/cache
-
-          echo "Fixing permissions..."
-
-          chown -R deploy:apache storage bootstrap/cache
-          chmod -R ug+rwX storage bootstrap/cache
 
           echo "Refreshing Laravel caches..."
 
