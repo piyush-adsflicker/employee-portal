@@ -10,9 +10,16 @@
                 <p class="text-sm text-slate-500 mt-1">Audit joinings, confirmations, promotions, appraisals, and exits
                     across the organization.</p>
             </div>
-            <a href="{{ route('admin.reports.index') }}"
-                class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 text-sm font-medium flex items-center gap-2 shadow-sm">
-                <i class="fa-solid fa-arrow-left"></i> Back to Reports
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($timelines->isNotEmpty())
+                    @include('admin.partials.export-button')
+                @endif
+
+                <a href="{{ route('admin.reports.index') }}"
+                    class="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-semibold text-xs shadow-sm inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Reports
+                </a>
+            </div>
             </a>
         </div>
 
@@ -51,11 +58,11 @@
                 <table class="w-full text-left border-collapse text-sm">
                     <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
                         <tr>
-                            <th class="px-4 py-3 font-semibold">Event Date</th>
-                            <th class="px-4 py-3 font-semibold">Employee</th>
-                            <th class="px-4 py-3 font-semibold">Category</th>
-                            <th class="px-4 py-3 font-semibold">Milestone Title</th>
-                            <th class="px-4 py-3 font-semibold">Details</th>
+                            <th class="px-3 py-2 font-semibold">Event Date</th>
+                            <th class="px-3 py-2 font-semibold">Employee</th>
+                            <th class="px-3 py-2 font-semibold">Category</th>
+                            <th class="px-3 py-2 font-semibold">Milestone Title</th>
+                            <th class="px-3 py-2 font-semibold">Details</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -85,7 +92,7 @@
                 </table>
             </div>
             @if ($timelines->hasPages())
-                <div class="px-4 py-3 border-t border-slate-100 bg-slate-50">{{ $timelines->links() }}</div>
+                <div class="px-3 py-2 border-t border-slate-100 bg-slate-50">{{ $timelines->links() }}</div>
             @endif
         </div>
     </div>

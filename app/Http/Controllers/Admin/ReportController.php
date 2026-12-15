@@ -13,12 +13,15 @@ use App\Models\ExpenseClaim;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\Payslip;
+use App\Services\CsvExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class ReportController extends Controller
 {
+    public function __construct(private CsvExportService $csvExport) {}
+
     public function index()
     {
         return view('admin.reports.index');
@@ -59,12 +62,31 @@ class ReportController extends Controller
             $query->where('event_type', $eventType);
         }
 
+        if ($request->query('export') === 'csv') {
+            $allTimelines = $query->get();
+
+            return $this->csvExport->download(
+                'career_history_' . now()->format('Y-m-d') . '.csv',
+                ['Event Date', 'Employee ID', 'Employee Name', 'Department', 'Designation', 'Event Type', 'Title', 'Description'],
+                $allTimelines->map(fn($item) => [
+                    $item->event_date ? Carbon::parse($item->event_date)->format('Y-m-d') : '',
+                    $item->employee->emp_id ?? 'N/A',
+                    $item->employee->emp_name ?? 'N/A',
+                    $item->employee->department->dept_name ?? 'N/A',
+                    $item->employee->designation->designation_name ?? 'N/A',
+                    $item->event_type,
+                    $item->title,
+                    $item->description ?? '',
+                ])
+            );
+        }
+
         $timelines = $query->paginate(50)->withQueryString();
 
         return view('admin.reports.employees.career-history', compact('employees', 'timelines', 'selectedEmpId', 'eventType'));
     }
 
-    public function distribution()
+    public function distribution(Request $request)
     {
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
@@ -103,6 +125,31 @@ class ReportController extends Controller
         $admin->applyEmployeeScope($totalActiveQuery, 'id');
         $totalActive = $totalActiveQuery->count();
 
+        if ($request->query('export') === 'csv') {
+            $rows = [];
+
+            foreach ($departments as $dept) {
+                $share = $totalActive > 0 ? round(($dept->active_count / $totalActive) * 100, 1) . '%' : '0%';
+                $rows[] = ['Department', $dept->dept_name, $dept->active_count, $dept->inactive_count, $share];
+            }
+
+            foreach ($designations as $desig) {
+                $share = $totalActive > 0 ? round(($desig->active_count / $totalActive) * 100, 1) . '%' : '0%';
+                $rows[] = ['Designation', $desig->designation_name, $desig->active_count, '-', $share];
+            }
+
+            foreach ($lifecycleBreakdown as $stage => $count) {
+                $share = $totalActive > 0 ? round(($count / $totalActive) * 100, 1) . '%' : '0%';
+                $rows[] = ['Employment Stage', $stage, $count, '-', $share];
+            }
+
+            return $this->csvExport->download(
+                'workforce_distribution_' . now()->format('Y-m-d') . '.csv',
+                ['Category', 'Name / Stage', 'Active Headcount', 'Inactive Headcount', 'Share of Active Workforce'],
+                $rows
+            );
+        }
+
         return view('admin.reports.employees.distribution', compact(
             'departments',
             'designations',
@@ -122,7 +169,7 @@ class ReportController extends Controller
         $targetDate = $request->input('date', Carbon::today()->format('Y-m-d'));
         $deptId = $request->input('department_id');
 
-        $empQuery = Employee::with(['department', 'designation', 'shift'])->where('is_active', true);
+        $empQuery = Employee::with(['department', 'designation', 'shift', 'reportingManager'])->where('is_active', true);
         $admin->applyEmployeeScope($empQuery, 'id');
         if ($deptId) {
             $empQuery->where('department_id', $deptId);
@@ -194,6 +241,27 @@ class ReportController extends Controller
             ];
         });
 
+        if ($request->query('export') === 'csv') {
+            return $this->csvExport->download(
+                "daily_attendance_{$targetDate}.csv",
+                ['Date', 'Employee ID', 'Employee Name', 'Department', 'Designation', 'Reporting Manager', 'Shift', 'Status', 'Check In', 'Check Out', 'Working Hours', 'Late Minutes'],
+                $roster->map(fn($row) => [
+                    $targetDate,
+                    $row['employee']->emp_id,
+                    $row['employee']->emp_name,
+                    $row['employee']->department->dept_name ?? 'N/A',
+                    $row['employee']->designation->designation_name ?? 'N/A',
+                    $row['employee']->reportingManager->emp_name ?? 'Independent',
+                    $row['employee']->shift->shift_name ?? 'Unassigned',
+                    $row['status'],
+                    $row['check_in'],
+                    $row['check_out'],
+                    $row['working_hours'],
+                    $row['late_minutes'],
+                ])
+            );
+        }
+
         $departments = Department::where('is_active', true)->orderBy('dept_name')->get();
 
         return view('admin.reports.attendance.daily-status', compact('roster', 'summary', 'targetDate', 'departments', 'deptId'));
@@ -228,6 +296,25 @@ class ReportController extends Controller
         }
 
         $records = $query->get();
+
+        if ($request->query('export') === 'csv') {
+            return $this->csvExport->download(
+                "early_late_report_{$fromDate}_to_{$toDate}.csv",
+                ['Date', 'Employee ID', 'Employee Name', 'Department', 'Shift', 'Check In', 'Check Out', 'Late Minutes', 'Early Logout Minutes', 'Status'],
+                $records->map(fn($rec) => [
+                    $rec->attendance_date->format('Y-m-d'),
+                    $rec->employee->emp_id ?? 'N/A',
+                    $rec->employee->emp_name ?? 'N/A',
+                    $rec->employee->department->dept_name ?? 'N/A',
+                    $rec->shift->shift_name ?? 'N/A',
+                    $rec->check_in_time ? $rec->check_in_time->format('h:i A') : '--',
+                    $rec->check_out_time ? $rec->check_out_time->format('h:i A') : '--',
+                    (int) $rec->late_minutes,
+                    (int) $rec->early_logout_minutes,
+                    $rec->status,
+                ])
+            );
+        }
 
         $empQuery = Employee::where('is_active', true)->orderBy('emp_name');
         $admin->applyEmployeeScope($empQuery, 'id');
@@ -278,6 +365,28 @@ class ReportController extends Controller
             ];
         });
 
+        if ($request->query('export') === 'csv') {
+            return $this->csvExport->download(
+                "presence_breakup_{$fromDate}_to_{$toDate}.csv",
+                ['Date', 'Employee ID', 'Employee Name', 'Department', 'Shift', 'Check In', 'Check Out', 'Scheduled Hrs', 'Break Mins', 'Worked Hrs', 'Overtime Hrs', 'Shortfall Hrs', 'Status'],
+                $records->map(fn($row) => [
+                    $row['att']->attendance_date->format('Y-m-d'),
+                    $row['att']->employee->emp_id ?? 'N/A',
+                    $row['att']->employee->emp_name ?? 'N/A',
+                    $row['att']->employee->department->dept_name ?? 'N/A',
+                    $row['att']->shift->shift_name ?? 'N/A',
+                    $row['att']->check_in_time ? $row['att']->check_in_time->format('h:i A') : '--',
+                    $row['att']->check_out_time ? $row['att']->check_out_time->format('h:i A') : '--',
+                    $row['scheduled_hrs'],
+                    $row['break_mins'],
+                    $row['worked_hrs'],
+                    $row['overtime_hrs'],
+                    $row['shortfall_hrs'],
+                    $row['att']->status,
+                ])
+            );
+        }
+
         $empQuery = Employee::where('is_active', true)->orderBy('emp_name');
         $admin->applyEmployeeScope($empQuery, 'id');
         $employees = $empQuery->get();
@@ -302,7 +411,7 @@ class ReportController extends Controller
             ->map(fn($d) => Carbon::parse($d)->format('Y-m-d'))
             ->flip();
 
-        $empQuery = Employee::with(['department', 'designation'])
+        $empQuery = Employee::with(['department', 'designation', 'reportingManager'])
             ->where('is_active', true)
             ->orderBy('emp_name');
         $admin->applyEmployeeScope($empQuery, 'id');
@@ -356,6 +465,33 @@ class ReportController extends Controller
             ];
         });
 
+        if ($request->query('export') === 'csv') {
+            $periodLabel = $startOfMonth->format('F Y');
+            $periodSlug  = $startOfMonth->format('Y_m');
+
+            return $this->csvExport->download(
+                "payroll_muster_roll_{$periodSlug}.csv",
+                ['Period', 'Employee ID', 'Employee Name', 'Department', 'Designation', 'Reporting Manager', 'Total Days', 'Present', 'Late', 'Half Day', 'Leave', 'Week-Off / Holidays', 'Absent', 'Payable Days', 'LOP Days'],
+                $summary->map(fn($row) => [
+                    $periodLabel,
+                    $row['employee']->emp_id,
+                    $row['employee']->emp_name,
+                    $row['employee']->department->dept_name ?? 'N/A',
+                    $row['employee']->designation->designation_name ?? 'N/A',
+                    $row['employee']->reportingManager->emp_name ?? 'Independent',
+                    $row['total_days'],
+                    $row['present'],
+                    $row['late'],
+                    $row['half_day'],
+                    $row['leave'],
+                    $row['week_off_hol'],
+                    $row['absent'],
+                    $row['payable_days'],
+                    $row['lop_days'],
+                ])
+            );
+        }
+
         return view('admin.reports.attendance.payroll-summary', compact('summary', 'month', 'year', 'totalDays'));
     }
 
@@ -381,6 +517,28 @@ class ReportController extends Controller
         if ($toDate) $query->whereDate('expense_date', '<=', $toDate);
 
         $claims = $query->get();
+
+        if ($request->query('export') === 'csv') {
+            return $this->csvExport->download(
+                'expense_claims_summary_' . now()->format('Y-m-d') . '.csv',
+                ['Expense Date', 'Employee ID', 'Employee Name', 'Department', 'Category', 'Description', 'Linked Travel', 'Currency', 'Amount', 'Status', 'Payment Reference / UTR', 'Reimbursed Date', 'Admin Remark'],
+                $claims->map(fn($claim) => [
+                    $claim->expense_date ? Carbon::parse($claim->expense_date)->format('Y-m-d') : '',
+                    $claim->employee->emp_id ?? 'N/A',
+                    $claim->employee->emp_name ?? 'N/A',
+                    $claim->employee->department->dept_name ?? 'N/A',
+                    $claim->category,
+                    $claim->description,
+                    $claim->travelRequest ? ($claim->travelRequest->source . ' -> ' . $claim->travelRequest->destination) : '',
+                    $claim->currency ?? 'INR',
+                    number_format((float) $claim->amount, 2, '.', ''),
+                    $claim->status,
+                    CsvExportService::asText($claim->payment_reference),
+                    $claim->reimbursed_date ? Carbon::parse($claim->reimbursed_date)->format('Y-m-d') : '',
+                    $claim->admin_remark ?? '',
+                ])
+            );
+        }
 
         $totals = [
             'claimed'    => $claims->sum('amount'),
@@ -412,6 +570,32 @@ class ReportController extends Controller
             ->where('year', $year);
         $admin->applyEmployeeScope($payslipQuery, 'employee_id');
         $payslips = $payslipQuery->get();
+
+        if ($request->query('export') === 'csv') {
+            $periodDate  = Carbon::createFromDate($year, $month, 1);
+            $periodLabel = $periodDate->format('F Y');
+            $periodSlug  = $periodDate->format('Y_m');
+
+            return $this->csvExport->download(
+                "salary_disbursals_{$periodSlug}.csv",
+                ['Salary Period', 'Employee ID', 'Employee Name', 'Department', 'Designation', 'Bank Name', 'Bank Account No', 'IFSC Code', 'Paid Days', 'LOP Days', 'Gross Earnings', 'Total Deductions', 'Net Pay'],
+                $payslips->map(fn($slip) => [
+                    $periodLabel,
+                    $slip->employee->emp_id ?? 'N/A',
+                    $slip->employee->emp_name ?? 'N/A',
+                    $slip->employee->department->dept_name ?? 'N/A',
+                    $slip->employee->designation->designation_name ?? 'N/A',
+                    $slip->employee->bank_name ?? '',
+                    CsvExportService::asText($slip->employee->bank_account_no ?? ''),
+                    strtoupper((string) ($slip->employee->bank_ifsc ?? '')),
+                    (float) $slip->paid_days,
+                    (float) $slip->lop_days,
+                    number_format((float) $slip->gross_earnings, 2, '.', ''),
+                    number_format((float) $slip->total_deductions, 2, '.', ''),
+                    number_format((float) $slip->net_pay, 2, '.', ''),
+                ])
+            );
+        }
 
         return view('admin.reports.finance.salary-disbursals', compact('payslips', 'month', 'year', 'generatedPeriods'));
     }

@@ -9,25 +9,48 @@ use App\Models\LeaveAdjustment;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Payslip;
+use App\Services\CsvExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LeaveReportController extends Controller
 {
+    public function __construct(private CsvExportService $csvExport) {}
+
     public function dailyStatus(Request $request)
     {
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
         $targetDate = $request->input('date', Carbon::today()->format('Y-m-d'));
 
-        $leavesQuery = LeaveRequest::with(['employee.department', 'leaveType'])
+        $leavesQuery = LeaveRequest::with(['employee.department', 'employee.designation', 'leaveType'])
             ->where('status', 'Approved')
             ->where('start_date', '<=', $targetDate)
             ->where('end_date', '>=', $targetDate);
 
         $admin->applyEmployeeScope($leavesQuery, 'employee_id');
         $leaves = $leavesQuery->get();
+
+        if ($request->query('export') === 'csv') {
+            return $this->csvExport->download(
+                "daily_leave_status_{$targetDate}.csv",
+                ['Date', 'Employee ID', 'Employee Name', 'Department', 'Designation', 'Leave Type', 'Duration Type', 'Start Date', 'End Date', 'Total Days', 'Reason'],
+                $leaves->map(fn($leave) => [
+                    $targetDate,
+                    $leave->employee->emp_id ?? 'N/A',
+                    $leave->employee->emp_name ?? 'N/A',
+                    $leave->employee->department->dept_name ?? 'N/A',
+                    $leave->employee->designation->designation_name ?? 'N/A',
+                    $leave->leaveType->name ?? 'N/A',
+                    $leave->duration_type ?? 'Full Day',
+                    $leave->start_date->format('Y-m-d'),
+                    $leave->end_date->format('Y-m-d'),
+                    (float) $leave->days,
+                    $leave->reason ?? '',
+                ])
+            );
+        }
 
         return view('admin.reports.leaves.daily-status', compact('leaves', 'targetDate'));
     }
@@ -41,7 +64,7 @@ class LeaveReportController extends Controller
 
         $employees = collect();
         if ($selectedTypeId) {
-            $empQuery = Employee::with(['department', 'leaveBalances' => function ($q) use ($selectedTypeId) {
+            $empQuery = Employee::with(['department', 'designation', 'leaveBalances' => function ($q) use ($selectedTypeId) {
                 $q->where('leave_type_id', $selectedTypeId);
             }])
                 ->where('is_active', true)
@@ -49,6 +72,29 @@ class LeaveReportController extends Controller
 
             $admin->applyEmployeeScope($empQuery, 'id');
             $employees = $empQuery->get();
+        }
+
+        if ($request->query('export') === 'csv') {
+            $selectedType = $leaveTypes->firstWhere('id', (int) $selectedTypeId);
+            $typeName     = $selectedType->name ?? 'Leave';
+            $defaultQuota = (float) ($selectedType->default_days ?? 0);
+
+            return $this->csvExport->download(
+                'leave_type_summary_' . strtolower(str_replace(' ', '_', $typeName)) . '_' . now()->format('Y-m-d') . '.csv',
+                ['Employee ID', 'Employee Name', 'Department', 'Designation', 'Leave Type', 'Policy Annual Quota', 'Current Available Balance'],
+                $employees->map(function ($emp) use ($typeName, $defaultQuota) {
+                    $bal = $emp->leaveBalances->first();
+                    return [
+                        $emp->emp_id,
+                        $emp->emp_name,
+                        $emp->department->dept_name ?? 'N/A',
+                        $emp->designation->designation_name ?? 'N/A',
+                        $typeName,
+                        $defaultQuota,
+                        $bal ? (float) $bal->balance : 0,
+                    ];
+                })
+            );
         }
 
         return view('admin.reports.leaves.type-summary', compact('leaveTypes', 'selectedTypeId', 'employees'));
@@ -108,6 +154,24 @@ class LeaveReportController extends Controller
                 });
 
             $ledger = $adjustments->concat($leaves)->sortByDesc('date');
+
+            if ($request->query('export') === 'csv' && $selectedEmployee) {
+                return $this->csvExport->download(
+                    "leave_ledger_{$selectedEmployee->emp_id}_" . now()->format('Y-m-d') . '.csv',
+                    ['Date & Time', 'Employee ID', 'Employee Name', 'Entry Type', 'Leave Category', 'Action', 'Days', 'Description / Reason', 'Processed By'],
+                    $ledger->map(fn($entry) => [
+                        $entry['date'] ? Carbon::parse($entry['date'])->format('Y-m-d H:i') : '',
+                        $selectedEmployee->emp_id,
+                        $selectedEmployee->emp_name,
+                        $entry['type'],
+                        $entry['leave_name'],
+                        $entry['action'],
+                        (float) $entry['days'],
+                        $entry['description'],
+                        $entry['by'],
+                    ])
+                );
+            }
         }
 
         return view('admin.reports.leaves.employee-ledger', compact('employees', 'selectedEmpId', 'selectedEmployee', 'ledger'));
@@ -117,8 +181,8 @@ class LeaveReportController extends Controller
     {
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
-        $month = $request->input('month', Carbon::now()->subMonth()->month);
-        $year = $request->input('year', Carbon::now()->subMonth()->year);
+        $month = (int) $request->input('month', Carbon::now()->subMonth()->month);
+        $year  = (int) $request->input('year', Carbon::now()->subMonth()->year);
 
         $lopQuery = Payslip::with(['employee.department', 'employee.designation'])
             ->where('month', $month)
@@ -128,6 +192,29 @@ class LeaveReportController extends Controller
 
         $admin->applyEmployeeScope($lopQuery, 'employee_id');
         $lopRecords = $lopQuery->get();
+
+        if ($request->query('export') === 'csv') {
+            $periodDate  = Carbon::createFromDate($year, $month, 1);
+            $periodLabel = $periodDate->format('F Y');
+            $periodSlug  = $periodDate->format('Y_m');
+
+            return $this->csvExport->download(
+                "loss_of_pay_{$periodSlug}.csv",
+                ['Period', 'Employee ID', 'Employee Name', 'Department', 'Designation', 'Paid Days', 'LOP Days', 'Gross Earnings', 'Total Deductions', 'Net Pay'],
+                $lopRecords->map(fn($rec) => [
+                    $periodLabel,
+                    $rec->employee->emp_id ?? 'N/A',
+                    $rec->employee->emp_name ?? 'N/A',
+                    $rec->employee->department->dept_name ?? 'N/A',
+                    $rec->employee->designation->designation_name ?? 'N/A',
+                    (float) $rec->paid_days,
+                    (float) $rec->lop_days,
+                    number_format((float) $rec->gross_earnings, 2, '.', ''),
+                    number_format((float) $rec->total_deductions, 2, '.', ''),
+                    number_format((float) $rec->net_pay, 2, '.', ''),
+                ])
+            );
+        }
 
         $periodsQuery = Payslip::select('month', 'year')
             ->distinct()

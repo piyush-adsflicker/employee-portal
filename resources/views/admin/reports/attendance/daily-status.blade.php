@@ -10,10 +10,16 @@
                 <p class="text-sm text-slate-500 mt-1">Organization-wide attendance summary for
                     {{ \Carbon\Carbon::parse($targetDate)->format('l, d F Y') }}.</p>
             </div>
-            <a href="{{ route('admin.reports.index') }}"
-                class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 text-sm font-medium flex items-center gap-2 shadow-sm">
-                <i class="fa-solid fa-arrow-left"></i> Back to Reports
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($roster->isNotEmpty())
+                    @include('admin.partials.export-button')
+                @endif
+
+                <a href="{{ route('admin.reports.index') }}"
+                    class="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-semibold text-xs shadow-sm inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Reports
+                </a>
+            </div>
         </div>
 
         <!-- Filter Bar -->
@@ -156,11 +162,11 @@
                 <table class="w-full text-left border-collapse text-sm">
                     <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200 sticky top-0 z-10">
                         <tr>
-                            <th class="px-6 py-3 font-semibold">Employee</th>
-                            <th class="px-6 py-3 font-semibold">Department</th>
-                            <th class="px-6 py-3 font-semibold text-center">Check In</th>
-                            <th class="px-6 py-3 font-semibold text-center">Check Out</th>
-                            <th class="px-6 py-3 font-semibold text-right">Status</th>
+                            <th class="px-4 py-2 font-semibold">Employee</th>
+                            <th class="px-4 py-2 font-semibold">Department</th>
+                            <th class="px-4 py-2 font-semibold text-center">Check In</th>
+                            <th class="px-4 py-2 font-semibold text-center">Check Out</th>
+                            <th class="px-4 py-2 font-semibold text-right">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -182,18 +188,18 @@
                                 }
                             @endphp
                             <tr class="hover:bg-slate-50 transition-colors">
-                                <td class="px-6 py-3">
+                                <td class="px-4 py-2">
                                     <p class="font-bold text-slate-800">{{ $row['employee']->emp_name }}</p>
                                     <p class="text-[11px] text-slate-400">{{ $row['employee']->emp_id }}</p>
                                 </td>
-                                <td class="px-6 py-3 text-slate-600 font-medium">
+                                <td class="px-4 py-2 text-slate-600 font-medium">
                                     {{ $row['employee']->department->dept_name ?? 'N/A' }}
                                 </td>
-                                <td class="px-6 py-3 text-center font-mono text-xs font-bold text-slate-700">
+                                <td class="px-4 py-2 text-center font-mono text-xs font-bold text-slate-700">
                                     {{ $row['check_in'] }}</td>
-                                <td class="px-6 py-3 text-center font-mono text-xs font-bold text-slate-700">
+                                <td class="px-4 py-2 text-center font-mono text-xs font-bold text-slate-700">
                                     {{ $row['check_out'] }}</td>
-                                <td class="px-6 py-3 text-right">
+                                <td class="px-4 py-2 text-right">
                                     <span
                                         class="px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider border {{ $badge }}">
                                         {{ $row['status'] }}

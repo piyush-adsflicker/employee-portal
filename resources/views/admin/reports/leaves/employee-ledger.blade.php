@@ -10,10 +10,16 @@
                 <p class="text-sm text-slate-500 mt-1">Trace all leave allocations, HR adjustments, and approved deductions
                     for an employee.</p>
             </div>
-            <a href="{{ route('admin.reports.index') }}"
-                class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 transition-colors font-medium flex items-center gap-2 shadow-sm text-sm">
-                <i class="fa-solid fa-arrow-left"></i> Back to Reports
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($selectedEmployee && $ledger->isNotEmpty())
+                    @include('admin.partials.export-button', ['label' => 'Export Ledger'])
+                @endif
+
+                <a href="{{ route('admin.reports.index') }}"
+                    class="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-semibold text-xs shadow-sm inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Reports
+                </a>
+            </div>
         </div>
 
         <!-- Filter Bar -->

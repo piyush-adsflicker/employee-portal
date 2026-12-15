@@ -62,10 +62,15 @@ class AuthController extends Controller
         $request->validate([
             'emp_id'   => ['required', 'string'],
             'password' => ['required'],
+        ], [
+            'emp_id.required' => 'Please enter your Employee ID or Email address.',
         ]);
 
+        $loginInput = trim($request->emp_id);
+        $field      = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'emp_id';
+
         $credentials = [
-            'emp_id'   => $request->emp_id,
+            $field     => $field === 'emp_id' ? strtoupper($loginInput) : strtolower($loginInput),
             'password' => $request->password,
         ];
 
@@ -111,7 +116,7 @@ class AuthController extends Controller
             return redirect()->intended(route('employee.dashboard'));
         }
 
-        return back()->with('error', 'Invalid Employee ID or password.')->onlyInput('emp_id');
+        return back()->with('error', 'Invalid Employee ID/Email or password.')->onlyInput('emp_id');
     }
 
     public function logoutEmp(Request $request)

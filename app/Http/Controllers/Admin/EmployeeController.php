@@ -16,6 +16,7 @@ use App\Models\LeaveAdjustment;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\Shift;
+use App\Services\CsvExportService;
 use Carbon\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class EmployeeController extends Controller
         }
     }
 
-    public function index()
+    public function index(Request $request, CsvExportService $csvExport)
     {
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
@@ -55,6 +56,52 @@ class EmployeeController extends Controller
         $admin->applyEmployeeScope($query, 'id');
 
         $employees = $query->get();
+
+        if ($request->query('export') === 'csv') {
+            return $csvExport->download(
+                'employee_directory_' . now()->format('d-m-Y') . '.csv',
+                [
+                    'Employee ID',
+                    'Full Name',
+                    'Email',
+                    'Phone Number',
+                    'Department',
+                    'Designation',
+                    'Reporting Manager',
+                    'Shift',
+                    'Employment Type',
+                    'Joining Date',
+                    'Exit Date',
+                    'Account Status',
+                    'Annual CTC',
+                    'PAN Number',
+                    'PF UAN',
+                    'Bank Name',
+                    'Bank Account No',
+                    'Bank IFSC',
+                ],
+                $employees->map(fn($emp) => [
+                    $emp->emp_id,
+                    $emp->emp_name,
+                    $emp->email ?? '',
+                    CsvExportService::asText($emp->phone_number),
+                    $emp->department->dept_name ?? 'N/A',
+                    $emp->designation->designation_name ?? 'N/A',
+                    $emp->reportingManager ? ($emp->reportingManager->emp_name . ' (' . $emp->reportingManager->emp_id . ')') : 'Independent',
+                    $emp->shift->shift_name ?? 'Unassigned',
+                    $emp->employment_type,
+                    $emp->joining_date ? $emp->joining_date->format('Y-m-d') : '',
+                    $emp->exit_date ? $emp->exit_date->format('Y-m-d') : '',
+                    $emp->is_active ? 'Active' : 'Inactive',
+                    number_format((float) $emp->salary_ctc, 2, '.', ''),
+                    strtoupper((string) ($emp->pan_number ?? '')),
+                    CsvExportService::asText($emp->pf_uan),
+                    $emp->bank_name ?? '',
+                    CsvExportService::asText($emp->bank_account_no),
+                    strtoupper((string) ($emp->bank_ifsc ?? '')),
+                ])
+            );
+        }
 
         return view('admin.employees.index', compact('employees'));
     }

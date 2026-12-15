@@ -10,10 +10,16 @@
                 <p class="text-sm text-slate-500 mt-1">Identify employees arriving past their shift grace period or logging
                     out early.</p>
             </div>
-            <a href="{{ route('admin.reports.index') }}"
-                class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-lg hover:bg-slate-50 text-sm font-medium flex items-center gap-2 shadow-sm">
-                <i class="fa-solid fa-arrow-left"></i> Back to Reports
-            </a>
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($records->isNotEmpty())
+                    @include('admin.partials.export-button', ['label' => 'Export CSV'])
+                @endif
+
+                <a href="{{ route('admin.reports.index') }}"
+                    class="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl font-semibold text-xs shadow-sm inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Reports
+                </a>
+            </div>
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-3">
@@ -49,12 +55,12 @@
                 <table class="w-full text-left border-collapse text-sm">
                     <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200 sticky top-0">
                         <tr>
-                            <th class="px-4 py-3 font-semibold">Date</th>
-                            <th class="px-4 py-3 font-semibold">Employee</th>
-                            <th class="px-4 py-3 font-semibold text-center">Check In</th>
-                            <th class="px-4 py-3 font-semibold text-center">Late By</th>
-                            <th class="px-4 py-3 font-semibold text-center">Check Out</th>
-                            <th class="px-4 py-3 font-semibold text-center">Early Logout By</th>
+                            <th class="px-4 py-2 font-semibold">Date</th>
+                            <th class="px-4 py-2 font-semibold">Employee</th>
+                            <th class="px-4 py-2 font-semibold text-center">Check In</th>
+                            <th class="px-4 py-2 font-semibold text-center">Late By</th>
+                            <th class="px-4 py-2 font-semibold text-center">Check Out</th>
+                            <th class="px-4 py-2 font-semibold text-center">Early Logout By</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">

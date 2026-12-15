@@ -27,13 +27,14 @@
             @csrf
 
             <div>
-                <label class="block text-slate-700 text-sm font-semibold mb-2" for="emp_id">Employee ID</label>
+                <label class="block text-slate-700 text-sm font-semibold mb-2" for="emp_id">Employee ID or
+                    Email</label>
                 <div class="relative">
                     <i
                         class="fa-solid fa-id-badge absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-lg"></i>
                     <input type="text" name="emp_id" id="emp_id" required value="{{ old('emp_id') }}"
-                        placeholder="Enter your employee ID"
-                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all uppercase">
+                        placeholder="Enter Employee ID or registered email"
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all">
                 </div>
             </div>
 

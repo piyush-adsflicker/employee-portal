@@ -10,10 +10,11 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Admin;
+use App\Services\CsvExportService;
 
 class AdminAttendanceController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, CsvExportService $csvExport)
     {
         /** @var Admin $admin */
         $admin = Auth::guard('admin')->user();
@@ -50,6 +51,55 @@ class AdminAttendanceController extends Controller
             'absent'  => (clone $statsQuery)->where('status', 'Absent')->count(),
             'leave'   => (clone $statsQuery)->where('status', 'Leave')->count(),
         ];
+
+        if ($request->query('export') === 'csv') {
+            $exportRows = (clone $query)
+                ->orderBy('attendance_date', 'desc')
+                ->orderBy('check_in_time', 'asc')
+                ->get();
+
+            return $csvExport->download(
+                "attendance_history_{$fromDate}_to_{$toDate}.csv",
+                [
+                    'Date',
+                    'Employee ID',
+                    'Employee Name',
+                    'Department',
+                    'Designation',
+                    'Shift',
+                    'Check In',
+                    'Check Out',
+                    'Break Mins',
+                    'Working Hours',
+                    'Late Mins',
+                    'Early Logout Mins',
+                    'Status',
+                    'Check-In IP',
+                    'Check-In Location',
+                    'Check-Out IP',
+                    'Check-Out Location',
+                ],
+                $exportRows->map(fn($att) => [
+                    $att->attendance_date->format('Y-m-d'),
+                    $att->employee->emp_id ?? 'N/A',
+                    $att->employee->emp_name ?? 'N/A',
+                    $att->employee->department->dept_name ?? 'N/A',
+                    $att->employee->designation->designation_name ?? 'N/A',
+                    $att->shift->shift_name ?? 'N/A',
+                    $att->check_in_time ? $att->check_in_time->format('h:i A') : '--',
+                    $att->check_out_time ? $att->check_out_time->format('h:i A') : '--',
+                    (int) ($att->total_break_minutes ?? 0),
+                    (float) $att->working_hours,
+                    (int) ($att->late_minutes ?? 0),
+                    (int) ($att->early_logout_minutes ?? 0),
+                    $att->status,
+                    CsvExportService::asText($att->check_in_ip ?? ''),
+                    $att->check_in_location ?? '',
+                    CsvExportService::asText($att->check_out_ip ?? ''),
+                    $att->check_out_location ?? '',
+                ])
+            );
+        }
 
         $attendances = $query->orderBy('attendance_date', 'desc')
             ->orderBy('check_in_time', 'asc')

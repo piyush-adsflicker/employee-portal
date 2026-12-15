@@ -4,11 +4,12 @@
 
 @section('content')
     <div class="space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
                 <h3 class="text-xl font-bold text-slate-800">Attendance Log</h3>
                 <p class="text-sm text-slate-500 mt-1">Monitor, filter and review Employee's attendance.</p>
             </div>
+            @include('admin.partials.export-button', ['label' => 'Export Excel / CSV'])
         </div>
 
         <!-- Overview Stats Cards -->
